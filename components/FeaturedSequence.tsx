@@ -114,7 +114,13 @@ export function FeaturedSequence({
             <dt>{ko ? "기간" : "Period"}</dt>
             <dd>{story.period}</dd>
           </dl>
-          <Link className="text-link" href={`/${lang}/projects/${story.slug}`}>
+          <Link
+            className="text-link"
+            scroll={false}
+            data-project-origin="featured"
+            aria-haspopup="dialog"
+            href={`/${lang}/projects/${encodeURIComponent(story.slug)}`}
+          >
             {ko ? "전체 프로젝트 내용" : "Read the case study"}
             <span aria-hidden="true">↗</span>
           </Link>
@@ -183,7 +189,10 @@ export function FeaturedSequence({
           )}
           <div className="sequence-links">
             <Link
-              href={`/${lang}/projects/${story.slug}`}
+              scroll={false}
+              data-project-origin="featured"
+              aria-haspopup="dialog"
+              href={`/${lang}/projects/${encodeURIComponent(story.slug)}`}
               className="button light"
             >
               {ko ? "프로젝트 자세히 보기" : "Read the case study"}

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { getPortfolioData } from "@/lib/repository";
 import { Hero } from "@/components/Hero";
 import { FeaturedSequence } from "@/components/FeaturedSequence";
-import { ProjectCard } from "@/components/ProjectCard";
+import { ArchiveFilters } from "@/components/ArchiveFilters";
+import { defaultSiteContent } from "@/lib/site-content";
+import { ProjectCard, projectRole } from "@/components/ProjectCard";
 import { RecognitionShowcase } from "@/components/RecognitionShowcase";
 import { CopyEmail, PrintResume } from "@/components/Contact";
 import { TechAtlas } from "@/components/TechAtlas";
@@ -28,6 +30,8 @@ export default async function Home({
   const ko = lang === "ko";
   const d = await getPortfolioData();
   const c = (key: string) => translate(d.content, key, lang);
+  const heading = (key: string, replacement: string) =>
+    c(key) === defaultSiteContent[key]?.[lang] ? replacement : c(key);
   const name =
     textValue(d.profile?.[ko ? "name_ko" : "name_en"]) ||
     (ko ? "김시호" : "KIM SIHO");
@@ -95,10 +99,7 @@ export default async function Home({
                   (lang === "en"
                     ? featured.description_en || featured.description
                     : featured.description_ko || featured.description) || "",
-                role:
-                  (lang === "en"
-                    ? featured.role_en || featured.role
-                    : featured.role) || "",
+                role: projectRole(featured, lang),
                 period: projectPeriod(featured, lang),
                 status: statusLabel(featured.status, lang),
                 technologies: featuredTech.map((t) => t.name),
@@ -129,23 +130,35 @@ export default async function Home({
         className="section projects-section"
         id="projects"
         data-chapter="03 / PROJECTS"
-        data-scene-color="#456455"
+        data-scene-color="#164d36"
         data-scene-label={ko ? "프로젝트" : "Projects"}
         aria-labelledby="projects-title"
       >
         <div className="wrap">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">03 / SELECTED WORK</span>
-              <h2 id="projects-title">{c("projects.title")}</h2>
+              <span className="eyebrow">03 / PROJECTS</span>
+              <h2 id="projects-title">
+                {heading("projects.title", ko ? "프로젝트" : "Projects")}
+                <sup>{d.projects.length}</sup>
+              </h2>
             </div>
             <Link className="text-link" href={`/${lang}/projects`}>
               {ko ? "전체 프로젝트" : "All projects"}
-              <span className="count">{d.projects.length}</span>
               <span aria-hidden="true">↗</span>
             </Link>
           </div>
-          <div className="project-grid">
+          {d.projects.length > 0 && (
+            <ArchiveFilters
+              projects={d.projects}
+              lang={lang}
+              skillsByProject={Object.fromEntries(
+                d.projects.map((p) => [p.id, projectTechnologies(d, p.id).map((t) => t.name)]),
+              )}
+              limit={5}
+            />
+          )}
+          <div className="project-grid resume-projects">
             {selected.map((p, i) => (
               <ProjectCard
                 key={p.id}
@@ -166,16 +179,48 @@ export default async function Home({
         </div>
       </section>
       <section
+        className="section tech-section"
+        id="tech"
+        data-chapter="04 / ENGINEERING"
+        data-scene-color="#bfe8fb"
+        data-scene-label={ko ? "기술" : "Technology"}
+        aria-labelledby="skills-title"
+      >
+        <div className="wrap">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">04 / TECHNICAL SKILLS</span>
+              <h2 id="skills-title">{heading("tech.title", ko ? "기술과 프로젝트" : "Skills in practice")}</h2>
+            </div>
+            <p>
+              {heading(
+                "tech.description",
+                ko
+                  ? "기술을 선택하면 사용한 프로젝트와 관련 이력을 볼 수 있어요."
+                  : "Choose a skill to see related projects and experience.",
+              )}
+            </p>
+          </div>
+          <TechAtlas
+            techs={d.technologies}
+            relations={d.projectTechnologies}
+            projects={d.projects}
+            contexts={d.technologyContexts}
+            lang={lang}
+          />
+        </div>
+      </section>
+      <section
         className="section about-section"
         id="about"
-        data-chapter="04 / EXPERIENCE"
-        data-scene-color="#aebedc"
+        data-chapter="05 / EXPERIENCE"
+        data-scene-color="#164d36"
         data-scene-label={ko ? "경험" : "Experience"}
         aria-labelledby="about-title"
       >
         <div className="wrap about-grid">
           <div className="about-intro">
-            <span className="eyebrow">04 / ABOUT</span>
+            <span className="eyebrow">05 / ABOUT</span>
             <h2 id="about-title">{c("about.title")}</h2>
             <p>{c("about.description")}</p>
             <div className="about-links">
@@ -248,37 +293,12 @@ export default async function Home({
           </div>
         </div>
       </section>
-      <section
-        className="section tech-section"
-        id="tech"
-        data-chapter="05 / ENGINEERING"
-        data-scene-color="#a0d3e6"
-        data-scene-label={ko ? "기술" : "Technology"}
-        aria-labelledby="skills-title"
-      >
-        <div className="wrap">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">05 / TECHNICAL SKILLS</span>
-              <h2 id="skills-title">{c("tech.title")}</h2>
-            </div>
-            <p>{c("tech.description")}</p>
-          </div>
-          <TechAtlas
-            techs={d.technologies}
-            relations={d.projectTechnologies}
-            projects={d.projects}
-            contexts={d.technologyContexts}
-            lang={lang}
-          />
-        </div>
-      </section>
       {(awards.length > 0 || d.certifications.length > 0) && (
         <section
           className="section awards-section"
           id="recognition"
           data-chapter="06 / RECOGNITION"
-          data-scene-color="#e2b886"
+          data-scene-color="#ebcb86"
           data-scene-label={ko ? "수상" : "Awards"}
           aria-labelledby="awards-title"
         >
@@ -319,7 +339,7 @@ export default async function Home({
         className="contact-section"
         id="contact"
         data-chapter="07 / CONTACT"
-        data-scene-color="#bad8c2"
+        data-scene-color="#bfedd3"
         data-scene-label={ko ? "연락" : "Contact"}
       >
         <div className="wrap">
@@ -346,7 +366,7 @@ export default async function Home({
                 GitHub ↗
               </a>
             )}
-            <a href="#intro-title">{ko ? "맨 위로" : "Back to top"} ↑</a>
+            <Link href="#intro-title">{ko ? "맨 위로" : "Back to top"} ↑</Link>
           </div>
         </div>
       </footer>

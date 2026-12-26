@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortfolioData } from "@/lib/repository";
 import { Nav } from "@/components/Nav";
 import { DocumentLanguage } from "@/components/DocumentLanguage";
 import { CinematicMotion } from "@/components/CinematicMotion";
+import { ProjectNavigation } from "@/components/PortfolioNavState";
 import type { Locale } from "@/lib/types";
+import "./portfolio.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
@@ -26,9 +29,11 @@ export async function generateMetadata({
 }
 export default async function LanguageLayout({
   children,
+  modal,
   params,
 }: {
   children: React.ReactNode;
+  modal: React.ReactNode;
   params: Promise<{ lang: string }>;
 }) {
   const { lang } = await params;
@@ -44,9 +49,9 @@ export default async function LanguageLayout({
   return (
     <>
       <DocumentLanguage lang={lang as Locale} />
-      <a className="skip-link" href="#main-content">
+      <Link className="skip-link" href="#main-content">
         {lang === "ko" ? "본문으로 건너뛰기" : "Skip to content"}
-      </a>
+      </Link>
       {process.env.PORTFOLIO_PREVIEW === "1" && (
         <div className="preview-banner">
           {lang === "ko"
@@ -56,9 +61,11 @@ export default async function LanguageLayout({
       )}
       <Nav lang={lang as Locale} name={name} />
       <CinematicMotion />
+      <ProjectNavigation />
       <main id="main-content" lang={lang}>
         {children}
       </main>
+      {modal}
     </>
   );
 }

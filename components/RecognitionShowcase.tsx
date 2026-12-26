@@ -77,7 +77,12 @@ export function RecognitionShowcase({
             </div>
             <div className="honor-card-foot">
               {project ? (
-                <Link href={`/${lang}/projects/${project.slug}`}>
+                <Link
+                  scroll={false}
+                  data-project-origin="recognition"
+                  aria-haspopup="dialog"
+                  href={`/${lang}/projects/${encodeURIComponent(project.slug)}`}
+                >
                   <span className="link-label">
                     {projectName(project, lang)}
                   </span>

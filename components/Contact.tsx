@@ -4,6 +4,11 @@ import type { Locale } from "@/lib/types";
 
 export function CopyEmail({ email, lang }: { email: string; lang: Locale }) {
   const [status, setStatus] = useState("");
+  const [manual, setManual] = useState(false);
+  const address = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (manual) address.current?.select();
+  }, [manual]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -15,13 +20,17 @@ export function CopyEmail({ email, lang }: { email: string; lang: Locale }) {
     if (timer.current) clearTimeout(timer.current);
     try {
       await navigator.clipboard.writeText(email);
+      setManual(false);
       setStatus(lang === "ko" ? "이메일을 복사했습니다." : "Email copied.");
     } catch {
+      setManual(true);
+      address.current?.select();
       setStatus(
         lang === "ko"
-          ? "복사하지 못했습니다. 이메일 주소를 직접 선택해 주세요."
-          : "Copy unavailable. Please select the email address.",
+          ? "자동 복사가 차단됐어요. 아래 주소를 직접 복사해 주세요."
+          : "Automatic copying is unavailable. Copy the address below.",
       );
+      return;
     }
     timer.current = setTimeout(() => setStatus(""), 4000);
   }
@@ -32,6 +41,16 @@ export function CopyEmail({ email, lang }: { email: string; lang: Locale }) {
         <span aria-hidden="true">⧉</span>
       </button>
       <span role="status">{status}</span>
+      {manual && (
+        <input
+          ref={address}
+          aria-label={lang === "ko" ? "이메일 주소" : "Email address"}
+          readOnly
+          value={email}
+          onFocus={(event) => event.currentTarget.select()}
+          onClick={(event) => event.currentTarget.select()}
+        />
+      )}
     </div>
   );
 }
