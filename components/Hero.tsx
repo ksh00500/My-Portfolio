@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Locale, Project } from "@/lib/types";
-import { projectName } from "@/lib/presentation";
+import { WorkReel } from "./WorkReel";
+import { projectName, categoryLabel } from "@/lib/presentation";
 import { defaultSiteContent } from "@/lib/site-content";
 import { projectRole } from "@/components/ProjectCard";
 
@@ -9,14 +10,16 @@ export function Hero({
   title,
   subtitle,
   name,
-  featured,
+  picks,
+  total,
   school,
 }: {
   lang: Locale;
   title: string;
   subtitle: string;
   name: string;
-  featured?: Project;
+  picks: Project[];
+  total: number;
   school: string;
 }) {
   const ko = lang === "ko";
@@ -32,7 +35,13 @@ export function Hero({
       ? subtitle.slice(subtitle.indexOf("\n") + 1).replace(", ", ",\n")
       : "I plan, build and run web services and real-time games."
     : subtitle;
-  const role = featured ? projectRole(featured, lang) : "";
+  const items = picks.map((p) => ({
+    name: projectName(p, lang),
+    slug: p.slug,
+    credit: projectRole(p, lang) === "Solo planning, development and operation"
+      ? "Solo project"
+      : projectRole(p, lang) || categoryLabel(p.project_type, lang),
+  }));
 
   return (
     <section
@@ -48,53 +57,28 @@ export function Hero({
         </p>
         <h1 id="intro-title" aria-label={defaultTitle ? title : undefined}>
           {headline || name}
+          {defaultTitle && <span className="amber-stop" aria-hidden="true" />}
         </h1>
         <p className="opening-lead" data-default={defaultLead}>
           {lead}
         </p>
         <div className="opening-actions">
-          <Link href="#projects" className="opening-primary">
-            {ko ? "프로젝트 보기" : "View projects"}
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v18m-8-8 8 8 8-8" />
-            </svg>
-          </Link>
-          <Link href="#about" className="opening-about">
-            {ko ? "개발자 소개" : "About me"}
+          {picks.length > 0 && (
+            <Link href="#featured" className="opening-primary">
+              {ko ? "대표작 보기" : "Featured project"}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v18m-8-8 8 8 8-8" />
+              </svg>
+            </Link>
+          )}
+          <Link href={total ? "#projects" : "#about"} className="opening-about">
+            {total ? (ko ? "전체 프로젝트" : "All projects") : (ko ? "개발자 소개" : "About me")}
+            {total > 0 && <sup>{total}</sup>}
           </Link>
         </div>
         {school && <p className="opening-school">{school}</p>}
       </div>
-      {featured && (
-        <div className="opening-feature">
-          <Link
-            href={`/${lang}/projects/${encodeURIComponent(featured.slug)}`}
-            scroll={false}
-            aria-haspopup="dialog"
-            data-project-origin="intro"
-            className="opening-project"
-          >
-            <small>{ko ? "대표 프로젝트" : "Featured project"}</small>
-            <span className="opening-credit">
-              <strong>{projectName(featured, lang)}</strong>
-              <span>
-                {role || (ko ? "담당 역할 미등록" : "Role not recorded")}
-              </span>
-            </span>
-            <span className="opening-ring" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M5 19 19 5M6 5h13v13" />
-              </svg>
-            </span>
-          </Link>
-          <Link className="opening-story" href="#featured">
-            {ko ? "세 장면 보기" : "View story"}
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m5 9 7 7 7-7" />
-            </svg>
-          </Link>
-        </div>
-      )}
+      {items.length > 0 && <WorkReel items={items} lang={lang} />}
     </section>
   );
 }

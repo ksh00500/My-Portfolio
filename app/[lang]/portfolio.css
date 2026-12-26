@@ -99,9 +99,8 @@
     color: #f5f7f2;
   }
   #contact .footer-bottom { color: #abc7b6; font-size: 14px; }
-  #contact :focus-visible, #featured :focus-visible, .honor-card :focus-visible { outline-color: #bfedd3; }
+  #contact :focus-visible, #featured :focus-visible { outline-color: #bfedd3; }
   :is(#projects, #about, .project-archive, .project-preview) :focus-visible { outline-color: #116043; }
-  #featured .sequence-act { min-height: auto; padding-block: clamp(32px, 5vw, 78px); }
   .project-browser { margin-top: clamp(25px, 3.2vw, 48px); }
   .project-filters, .project-search, .project-selects, .project-pick,
   .project-result, .project-more, .preview-controls, .preview-controls button {

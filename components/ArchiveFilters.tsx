@@ -4,9 +4,10 @@ import { useMemo, useRef, type ReactNode } from "react";
 import { projectSummary, type Project, type Locale } from "@/lib/types";
 import { categoryLabel, projectName, statusLabel } from "@/lib/presentation";
 import { projectRole } from "./ProjectCard";
+import { ProjectArtwork } from "./ProjectArtwork";
 import { useTabState } from "./PortfolioNavState";
 
-const defaults = { search: "", status: "", type: "", sort: "featured", expanded: false };
+const defaults = { search: "", status: "", type: "", sort: "featured", expanded: false, live: false };
 const normalize = (value: string) => value.trim().normalize("NFC").toLowerCase();
 
 function Pick({ label, value, change, children }: {
@@ -38,7 +39,7 @@ export function ArchiveFilters({
   const firstAdded = useRef<HTMLAnchorElement>(null);
   const more = useRef<HTMLButtonElement>(null);
   const [filters, setFilters] = useTabState("archive", defaults);
-  const {search, status, type, sort, expanded} = filters;
+  const {search, status, type, sort, expanded, live} = filters;
   const types = Array.from(new Set(projects.map((p) => p.project_type))).filter(Boolean);
   const statuses = Array.from(new Set(projects.map((p) => p.status))).filter(Boolean);
   const index = useMemo(() => projects.map((p) => ({
@@ -55,6 +56,7 @@ export function ArchiveFilters({
   const query = normalize(search);
   const filtered = index
     .filter(({project, text}) =>
+      (!live || !!(project.live_url || project.store_url)) &&
       (!status || status === project.status) &&
       (!type || type === project.project_type) && text.includes(query))
     .map(({project}) => project)
@@ -68,7 +70,7 @@ export function ArchiveFilters({
       return sort === "oldest" ? startA.localeCompare(startB) : startB.localeCompare(startA);
     });
 
-  const dirty = !!search || !!status || !!type || sort !== defaults.sort;
+  const dirty = live || !!search || !!status || !!type || sort !== defaults.sort;
   const results = limit && !expanded ? filtered.slice(0, limit) : filtered;
   const set = (field: "search" | "status" | "type" | "sort", value: string) =>
     setFilters((prev) => ({ ...prev, [field]: value }));
@@ -118,6 +120,13 @@ export function ArchiveFilters({
         </div>
       </div>
       <div className="project-result">
+        {projects.some((p) => p.live_url || p.store_url) && (
+          <label className="live-filter">
+            <input type="checkbox" checked={live}
+              onChange={() => setFilters((prev) => ({ ...prev, live: !prev.live }))} />
+            {ko ? "서비스 링크 있는 작품만" : "With a live or store link"}
+          </label>
+        )}
         <span role="status" aria-atomic="true">
           {ko
             ? `전체 ${projects.length}개 중 ${filtered.length}개`
@@ -140,11 +149,14 @@ export function ArchiveFilters({
             aria-haspopup="dialog"
             data-project-origin="projects"
           >
+            <ProjectArtwork slug={p.slug} />
             <small>{categoryLabel(p.project_type, lang)}</small>
             <strong>{projectName(p, lang)}</strong>
             <span className="project-summary">
               {projectSummary(p, lang)}
-              {projectRole(p, lang) && <em>{projectRole(p, lang)}</em>}
+              {(projectRole(p, lang) || skillsByProject[p.id]?.length > 0) && (
+                <em>{[projectRole(p, lang), ...(skillsByProject[p.id] || []).slice(0, 3)].filter(Boolean).join(" · ")}</em>
+              )}
             </span>
             <span className="project-status">{statusLabel(p.status, lang)}</span>
             <svg viewBox="0 0 24 24" aria-hidden="true">

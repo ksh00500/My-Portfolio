@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { projectRole } from "@/components/ProjectCard";
+import { ProjectArtwork } from "@/components/ProjectArtwork";
+import { CopyProjectLink } from "@/components/Contact";
+import { metricLabel, projectMetrics } from "@/lib/metric-label";
 import { notFound } from "next/navigation";
 import { getProjectBySlug } from "@/lib/repository";
 import { projectSummary, projectDescription } from "@/lib/types";
@@ -24,7 +27,7 @@ export async function ProjectDetail({
   const { project: p, data: d } = await getProjectBySlug(slug);
   if (!p) notFound();
   const related = projectTechnologies(d, p.id);
-  const metrics = d.projectMetrics.filter((m) => m.project_id === p.id);
+  const metrics = projectMetrics(d.projectMetrics, p.id);
   const assetIds = new Set(
     d.assetLinks
       .filter((a) => String(a.project_id ?? "") === p.id)
@@ -60,11 +63,14 @@ export async function ProjectDetail({
             <span>{statusLabel(p.status, lang)}</span>
             {p.is_featured && <span>{ko ? "대표 프로젝트" : "Featured"}</span>}
           </div>
-          {modal ? (
-            <h2 id="preview-title">{projectName(p, lang)}</h2>
-          ) : (
-            <h1>{projectName(p, lang)}</h1>
-          )}
+          <div className="case-name">
+            <ProjectArtwork slug={p.slug} />
+            {modal ? (
+              <h2 id="preview-title">{projectName(p, lang)}</h2>
+            ) : (
+              <h1>{projectName(p, lang)}</h1>
+            )}
+          </div>
           {projectSummary(p, lang) && <p>{projectSummary(p, lang)}</p>}
         </div>
       </section>
@@ -98,6 +104,7 @@ export async function ProjectDetail({
               )}
             </dl>
             <div className="case-links">
+              <CopyProjectLink slug={p.slug} lang={lang} />
               {p.live_url && (
                 <a href={p.live_url} target="_blank" rel="noopener noreferrer">
                   {ko ? "서비스 보기" : "Live site"}
@@ -174,7 +181,7 @@ export async function ProjectDetail({
                     <div key={m.id}>
                       <strong>{m.display_value}</strong>
                       <span>
-                        {m.metric_name}
+                        {metricLabel(m.metric_name, lang)}
                         {m.is_verified !== true ? " *" : ""}
                       </span>
                     </div>

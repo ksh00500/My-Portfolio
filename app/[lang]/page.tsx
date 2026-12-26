@@ -8,6 +8,7 @@ import { ProjectCard, projectRole } from "@/components/ProjectCard";
 import { RecognitionShowcase } from "@/components/RecognitionShowcase";
 import { CopyEmail, PrintResume } from "@/components/Contact";
 import { TechAtlas } from "@/components/TechAtlas";
+import { metricLabel, projectMetrics } from "@/lib/metric-label";
 import { projectPeriod } from "@/lib/i18n";
 import { projectSummary, translate } from "@/lib/types";
 import type { Locale } from "@/lib/types";
@@ -62,7 +63,8 @@ export default async function Home({
         title={c("hero.title")}
         subtitle={c("hero.subtitle")}
         name={name}
-        featured={featured}
+        picks={featured ? [featured, ...selected] : []}
+        total={d.projects.length}
         school={school}
       />
       {featured && (
@@ -75,20 +77,6 @@ export default async function Home({
           aria-labelledby="featured-title"
         >
           <div className="wrap">
-            <div className="feature-sequence-heading">
-              <div>
-                <span className="eyebrow">02 / FEATURED PROJECT</span>
-                <h2 id="featured-title">{projectName(featured, lang)}</h2>
-              </div>
-              <div className="feature-sequence-caption">
-                <span>01 — 03</span>
-                <p>
-                  {ko
-                    ? "서비스, 구현, 결과. 세 장면으로 살펴보는 대표 프로젝트."
-                    : "The product, the implementation, and the results."}
-                </p>
-              </div>
-            </div>
             <FeaturedSequence
               lang={lang}
               story={{
@@ -112,11 +100,10 @@ export default async function Home({
                   (lang === "en"
                     ? featured.result_summary_en || featured.result_summary
                     : featured.result_summary) || "",
-                metrics: d.projectMetrics
-                  .filter((m) => m.project_id === featured.id)
+                metrics: projectMetrics(d.projectMetrics, featured.id)
                   .map((m) => ({
                     id: m.id,
-                    name: m.metric_name,
+                    name: metricLabel(m.metric_name, lang),
                     value: m.display_value,
                     verified: m.is_verified === true,
                   })),

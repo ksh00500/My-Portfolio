@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ProjectArtwork } from "./ProjectArtwork";
 import { useId, useMemo, useRef } from "react";
 import { ArrowRight } from "@/components/ArrowRight";
 import { useTabState } from "@/components/PortfolioNavState";
@@ -35,6 +36,7 @@ function ProjectLink({ project, lang }: { project: Project; lang: Locale }) {
       aria-haspopup="dialog"
       scroll={false}
     >
+      <ProjectArtwork slug={project.slug} />
       <span>{projectName(project, lang)}</span>
       <ArrowRight />
     </Link>

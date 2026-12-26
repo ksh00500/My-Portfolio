@@ -110,7 +110,7 @@ export function Nav({ lang, name }: { lang: Locale; name: string }) {
             <path d="M4 2v28M16 2v28M28 2v28" />
             <g stroke="none" fill="currentColor">
               <rect x="0" y="6" width="8" height="12" rx="4" />
-              <rect x="12" y="15" width="8" height="13" rx="4" />
+                <rect x="12" y="15" width="8" height="13" rx="4" fill="#efb75b" />
               <rect x="24" y="4" width="8" height="11" rx="4" />
             </g>
           </svg>

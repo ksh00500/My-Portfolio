@@ -79,7 +79,7 @@ export function CinematicMotion() {
     resize.observe(document.body);
     const elements = Array.from(
       document.querySelectorAll<HTMLElement>(
-        ".section-heading,.project-card,.about-intro,.career-row,.award-row,.honor-card,.feature-sequence-heading,.sequence-act",
+        ".section-heading,.project-card,.about-intro,.career-row,.award-row,.prize-row,.spotlight",
       ),
     );
     let observer: IntersectionObserver | undefined;
