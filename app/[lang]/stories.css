@@ -51,22 +51,45 @@
   .tech-atlas[data-story] { display: block; }
   #tech:has([data-story]) { padding-block: clamp(38px, 4.2vw, 70px); }
   #tech:has([data-story]) .section-heading { margin-bottom: clamp(20px, 2.1vw, 32px); }
+  #tech:has([data-story]) .section-heading p { text-wrap: balance; }
   .tech-atlas[data-story] .tech-toolbar { margin-bottom: 0; }
   .tech-atlas[data-story] .tech-toolbar button[aria-pressed="true"] { color: var(--tech-text); }
   .journey-picker {
-    display: inline-flex;
+    --picker-color: var(--gold);
+    display: inline-grid;
+    grid-template-columns: minmax(0, max-content) auto;
     max-width: 100%;
     min-height: 44px;
     align-items: center;
-    gap: .36em;
-    cursor: pointer;
+    gap: 4px .28em;
+    vertical-align: middle;
     font-weight: 670;
     line-height: 1.12;
     letter-spacing: -.045em;
     text-wrap: balance;
   }
-  .journey-picker svg { flex: none; width: .55em; height: .55em; color: var(--gold); }
-  .journey-picker:hover { color: var(--gold); }
+  .journey-caption {
+    grid-column: 1 / -1;
+    width: max-content;
+    max-width: 100%;
+    color: var(--picker-color);
+    font-size: clamp(13px, 1.13cqi, 17px);
+    font-weight: 600;
+    letter-spacing: .01em;
+    line-height: 1.35;
+  }
+  .journey-picker svg {
+    width: clamp(23px, .85em, 34px);
+    height: auto;
+    aspect-ratio: 1;
+    justify-self: start;
+    padding: max(4px, .16em);
+    border-radius: 50%;
+    color: var(--picker-color);
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+  .journey-picker:is(:hover,:focus-within) svg { color: #0b2539; background: var(--picker-color); }
+  .journey-picker:has(select):hover { color: var(--picker-color); }
   .journey-steps {
     display: flex;
     align-items: center;
@@ -105,7 +128,7 @@
     grid-template-areas: "project line" "orbit network" "info legend";
     grid-template-rows: auto max(416px, 37cqi) auto;
     align-items: center;
-    scroll-margin-top: 85px;
+    scroll-margin-top: 56px;
     padding-top: clamp(18px, 2cqi, 34px);
   }
   .orbit-figure { grid-area: orbit; position: relative; z-index: 1; }
@@ -186,8 +209,9 @@
     text-shadow: 0 1px 3px #041021, 0 0 7px #041021;
   }
   .orbit-planet:is(:hover,:focus-visible,[aria-pressed="true"]) > span:last-child { color: #ffda92; }
+  .orbit-sky .orbit-planet:focus-visible { outline-color: #f2ffff; outline-offset: 8px; }
   .orbit-planet[aria-pressed="true"] .skill-glass {
-    box-shadow: inset 0 0 6px #fff7b0, 0 0 0 4px #142638, 0 0 0 6px #ffcc79, 0 0 29px #ffbc65a1;
+    box-shadow: inset 0 0 6px #fff7b0, 0 0 0 4px #142638, 0 0 0 6px #ffcc79, 0 0 27px #ffbc65b3;
   }
 
 
@@ -201,7 +225,7 @@
   }
   .orbit-heading { grid-area: project; justify-content: space-between; padding-right: 4cqi; }
   .orbit-heading h3 { font-size: clamp(29px, 3cqi, 46px); line-height: 1.12; min-width: 0; }
-  .orbit-heading .journey-steps { gap: 10px; }
+  .orbit-heading .journey-steps { gap: 10px; align-self: end; }
   .orbit-info {
     grid-area: info;
     align-self: start;
@@ -255,11 +279,11 @@
     }
     .orbit-heading { padding: 0; gap: 6px; }
     .orbit-heading h3 { font-size: clamp(27px, 7cqi, 37px); }
-    .orbit-heading .journey-steps { gap: 8px; font-size: 13px; }
+    .orbit-heading .journey-steps { gap: 8px; font-size: 13px; align-self: center; }
     .orbit-figure { width: min(100%, 530px); justify-self: center; margin-top: 23px; }
     .dial-pointer { transform: rotate(90deg) scaleX(.795); }
     .orbit-sky .orbit-planet { top: var(--my); left: var(--mx); }
-    .orbit-planet::before { content: ""; position: absolute; inset: -3px; }
+    .orbit-planet::before { content: ""; position: absolute; inset: -4px; }
     .orbit-sky .orbit-planet > span:last-child {
       top: calc(100% + 7px);
       bottom: auto;

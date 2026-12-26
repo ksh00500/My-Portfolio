@@ -43,6 +43,15 @@ export function ProjectPreview({ children, lang }: { children: ReactNode; lang: 
         // Cancel any pending fragment animation, even if a sticky link
         // happens to have the same viewport coordinates during the scroll.
         window.scrollTo({ top: from.scrollTop, behavior: "instant" });
+        // Rotating the phone can move a station from a vertical route to a
+        // horizontal one. Keep the original scroll position if it still fits.
+        if (from.link.dataset.projectOrigin === "tech") {
+          const { top, bottom } = from.link.getBoundingClientRect();
+          const header = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+          if (top < header || bottom > window.innerHeight) {
+            from.link.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+          }
+        }
       });
     };
   }, [from]);

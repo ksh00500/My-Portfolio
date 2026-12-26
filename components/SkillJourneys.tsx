@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { projectName, statusLabel } from "@/lib/presentation";
 import type { projectOrbit } from "@/lib/tech-atlas";
 import { projectExamples } from "@/lib/project-examples";
@@ -27,20 +27,27 @@ const shortNames: Record<string, string> = {
 const compact = (t: Technology) => shortNames[t.name] ?? t.name;
 const projectPath = (project: Project, lang: Locale) => `/${lang}/projects/${encodeURIComponent(project.slug)}`;
 
-function Picker({ label, items, selected, onChange }: {
+function Picker({ label, caption, detail, items, selected, onChange }: {
   label: string;
+  caption: string;
+  detail?: string;
   items: { id: string; name: string }[];
   selected: string;
   onChange: (id: string) => void;
 }) {
+  const detailId = useId();
   return (
     <label className="journey-picker">
-      <span>{items.find((item) => item.id === selected)?.name}</span>
+      <span className="journey-caption">
+        {caption}{detail && <> · <span id={detailId}>{detail}</span></>}
+      </span>
+      <span aria-hidden={items.length > 1 || undefined}>{items.find((item) => item.id === selected)?.name}</span>
       {items.length > 1 && <>
         <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-          <path d="M3 7l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M3 7l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
-        <select aria-label={label} value={selected} onChange={(e) => onChange(e.target.value)}>
+        <select aria-label={label} aria-describedby={detail ? detailId : undefined}
+          value={selected} onChange={(e) => onChange(e.target.value)}>
           {items.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select>
       </>}
@@ -122,23 +129,28 @@ function Station({ project, lang, current = false }: { project: Project; lang: L
       aria-label={demo ? lang === "ko" ? `${name} 상세 및 체험` : `${name} details and demo` : name}>
       <span className="station-art">
         <ProjectCover project={project} />
-        {demo && <i className="demo-mark" aria-hidden="true" />}
+        {demo && <span className="demo-mark" aria-hidden="true">{lang === "ko" ? "체험" : "Demo"}</span>}
       </span>
       <strong>{name} <ArrowRight /></strong>
     </Link>
   );
 }
 
-type OrbitChoice = { project?: string; skill?: string; page?: number };
+const maxTransfers = 12;
+type Transfer = { project: string; skill: string; page: number; stop: string; top: number };
+export type OrbitChoice = { project?: string; skill?: string; page?: number; trail?: Transfer[] };
 
-export function ProjectOrbit({ data, choose, pageIndex, lang, onMap, onCompare }: Journey & {
+export function ProjectOrbit({ data, choose, choice, lang, onMap, onCompare }: Journey & {
   data: NonNullable<ReturnType<typeof projectOrbit>>;
   choose: (choice: OrbitChoice) => void;
-  pageIndex?: number;
+  choice: OrbitChoice;
   onMap: (skill: Technology) => void;
 }) {
   const ko = lang === "ko";
   const panel = useRef<HTMLDivElement>(null);
+  const routeTitle = useRef<HTMLHeadingElement>(null);
+  const pendingFocus = useRef<"back" | Transfer | null>(null);
+  const { page: pageIndex, trail = [] } = choice;
   const { options, project, index, skill, skills, note, others, route, lines } = data;
   const name = projectName(project, lang);
   const body = (lang === "en" && project.key_contributions_en) || project.key_contributions || projectSummary(project, lang);
@@ -152,27 +164,54 @@ export function ProjectOrbit({ data, choose, pageIndex, lang, onMap, onCompare }
   const page = Math.max(0, Math.min(pageIndex ?? Math.floor(current / 4), pages - 1));
   const visible = stops.slice(page * 4, (page + 1) * 4);
   const transfers = visible.some((s) => s.transfer);
-  const demos = visible.some((s) => projectExamples.has(s.project.slug) ||
-    (s.transfer && projectExamples.has(s.transfer.next.slug)));
+  const previous = trail.at(-1);
+  const priorSkill = lines.find((t) => t.id === previous?.skill);
   const availableLines = route ? lines : [skill, ...lines];
   const count = others.length + 1;
+  const projectCount = ko ? `프로젝트 ${count}개` : `${count} project${count === 1 ? "" : "s"}`;
   const changeProject = (id: string) => choose({ project: id, skill: skill.id });
-  const changeSkill = (id: string) => choose({ skill: id, project: skills.some((s) => s.id === id) ? project.id : undefined });
 
-  function transferAt(station: Project, via: Technology) {
-    choose({ project: station.id, skill: via.id });
-    requestAnimationFrame(() => {
-      const bead = panel.current?.querySelector<HTMLButtonElement>('.orbit-planet[aria-pressed="true"]');
-      bead?.focus({ preventScroll: true });
-      panel.current?.scrollIntoView({ block: "start", behavior: "instant" });
-    });
+  function changeSkill(id: string) {
+    if (id !== skill.id) choose({ skill: id, project: skills.some((s) => s.id === id) ? project.id : undefined });
   }
+
+  function transferAt(stop: Project, via: Technology, button: HTMLButtonElement) {
+    const from = { project: project.id, skill: skill.id, page, stop: stop.id, top: button.getBoundingClientRect().top };
+    pendingFocus.current = "back";
+    choose({ project: stop.id, skill: via.id, trail: [...trail, from].slice(-maxTransfers) });
+  }
+
+  function goBack(from: Transfer) {
+    pendingFocus.current = from;
+    choose({ project: from.project, skill: from.skill, page: from.page, trail: trail.slice(0, -1) });
+  }
+
+  // The route is keyed by skill, so the old junction is a new DOM node on return.
+  useLayoutEffect(() => {
+    const target = pendingFocus.current;
+    const view = panel.current;
+    if (!target || !view) return;
+    const button = view.querySelector<HTMLButtonElement>(target === "back"
+      ? ".line-back" : `[data-junction="${CSS.escape(target.stop)}"]`);
+    const focusTarget = button ?? routeTitle.current;
+    if (!focusTarget) return;
+    pendingFocus.current = null;
+    if (target === "back" || !button) {
+      view.scrollIntoView({ block: "start", behavior: "instant" });
+      focusTarget.focus();
+      return;
+    }
+    button.focus({ preventScroll: true });
+    const top = Math.max(96, Math.min(target.top, window.innerHeight - button.offsetHeight - 24));
+    window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: "instant" });
+  }, [project.id, skill.id, page]);
 
   return (
     <div className="orbit-view" ref={panel}>
       <div className="orbit-heading">
         <h3>
-          <Picker label={ko ? "궤도 프로젝트 선택" : "Orbit project"} selected={project.id} onChange={changeProject}
+          <Picker label={ko ? "궤도 프로젝트 선택" : "Orbit project"} caption={ko ? "프로젝트" : "Project"}
+            selected={project.id} onChange={changeProject}
             items={options.map((p) => ({ id: p.id, name: projectName(p, lang) }))} />
         </h3>
         <Steps labels={ko ? ["이전 궤도 프로젝트", "다음 궤도 프로젝트"] : ["Previous project", "Next project"]}
@@ -208,9 +247,22 @@ export function ProjectOrbit({ data, choose, pageIndex, lang, onMap, onCompare }
             <circle cx="15" cy="23" r="1" /><circle cx="25" cy="23" r="1" />
           </svg>
         </span>
-        <h3><Picker items={availableLines.map((t) => ({ id: t.id, name: compact(t) }))}
-          label={ko ? "기술 노선 선택" : "Choose skill route"} selected={skill.id} onChange={changeSkill} /></h3>
-        <span>{ko ? `프로젝트 ${count}개` : `${count} project${count === 1 ? "" : "s"}`}</span>
+        <h3 tabIndex={-1} ref={routeTitle}>
+          <Picker items={availableLines.map((t) => ({ id: t.id, name: compact(t) }))}
+            label={ko ? "기술 노선 선택" : "Choose skill route"} selected={skill.id} onChange={changeSkill}
+            caption={ko ? "기술 노선" : "Skill route"} detail={projectCount} />
+        </h3>
+        {previous && priorSkill && (
+          <button type="button" className="line-back" onClick={() => goBack(previous)}
+            aria-label={ko ? `이전 노선으로 돌아가기, ${priorSkill.name}` : `Back to previous route, ${priorSkill.name}`}
+            title={ko ? `${priorSkill.name} 노선으로 돌아가기` : `Return to ${priorSkill.name}`}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3" />
+            </svg>
+            {ko ? "이전 노선" : "Back"}
+          </button>
+        )}
       </div>
       {route ? (
         <div className="line-grid" role="group" key={skill.id} aria-label={ko ? `${skill.name} 노선` : `${skill.name} route`}
@@ -226,10 +278,10 @@ export function ProjectOrbit({ data, choose, pageIndex, lang, onMap, onCompare }
                   <svg className="line-curve" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" aria-hidden="true">
                     <path d="M0 0 V21 Q0 36 25 40 L75 60 Q100 65 100 80 V100" vectorEffect="non-scaling-stroke" />
                   </svg>
-                  <button type="button" className="line-branch" title={transfer.via.name}
+                  <button type="button" className="line-branch" data-junction={stop.id} title={transfer.via.name}
                     aria-label={ko ? `${projectName(stop, lang)}에서 ${transfer.via.name} 노선으로 환승`
                       : `Switch to ${transfer.via.name} at ${projectName(stop, lang)}`}
-                    onClick={() => transferAt(stop, transfer.via)}>
+                    onClick={(e) => transferAt(stop, transfer.via, e.currentTarget)}>
                     {compact(transfer.via)} <ArrowRight />
                   </button>
                   <span className="line-dot" aria-hidden="true" />
@@ -260,11 +312,10 @@ export function ProjectOrbit({ data, choose, pageIndex, lang, onMap, onCompare }
         <div className="line-foot">
           <div className="line-legend">
             <span><i aria-hidden="true" />{ko ? "선택한 프로젝트" : "Selected project"}</span>
-            {transfers && <span><i className="transfer-mark" aria-hidden="true" />{ko ? "환승" : "Transfer"}</span>}
-            {demos && <span><i className="demo-mark" aria-hidden="true" />{ko ? "상세에서 체험" : "Demo in details"}</span>}
+            {transfers && <span><i className="transfer-mark" aria-hidden="true" />{ko ? "환승역" : "Transfer station"}</span>}
           </div>
           <Steps labels={ko ? ["이전 역 묶음", "다음 역 묶음"] : ["Previous stops", "Next stops"]}
-            index={page} length={pages} onPick={(next) => choose({ project: project.id, skill: skill.id, page: next })} />
+            index={page} length={pages} onPick={(next) => choose({ project: project.id, skill: skill.id, page: next, trail })} />
           <div className="line-links">
             <button type="button" onClick={() => onMap(skill)}>
               {ko ? "마인드맵에서 보기" : "See on mind map"} <ArrowRight />
@@ -276,7 +327,7 @@ export function ProjectOrbit({ data, choose, pageIndex, lang, onMap, onCompare }
         </div>
       )}
       <span className="skill-announcement" role="status">
-        {name} · {skill.name} · {ko ? `프로젝트 ${count}개` : `${count} project${count === 1 ? "" : "s"}`}
+        {name} · {skill.name} · {projectCount}
       </span>
     </div>
   );

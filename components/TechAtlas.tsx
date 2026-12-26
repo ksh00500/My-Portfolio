@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ProjectLink } from "./SkillProject";
 import { ProjectMindMap } from "./ProjectMindMap";
 import { ProjectComparison } from "./ProjectComparison";
-import { ProjectOrbit } from "./SkillJourneys";
+import { ProjectOrbit, type OrbitChoice } from "./SkillJourneys";
 import { useId, useMemo, useRef } from "react";
 import { SkillBead } from "./SkillBead";
 import { useTabState } from "@/components/PortfolioNavState";
@@ -81,7 +81,7 @@ export function TechAtlas({
   const view = available(requestedView) ? requestedView : available("orbit") ? "orbit" : "mind";
   const mind = view === "mind";
   const comparing = view === "compare";
-  const [orbitChoice, selectOrbit] = useTabState<{ project?: string; skill?: string; page?: number }>("orbit", {});
+  const [orbitChoice, selectOrbit] = useTabState<OrbitChoice>("orbit", {});
   const orbit = useMemo(() => view === "orbit" ? projectOrbit(model, orbitChoice.project, orbitChoice.skill) : null,
     [model, orbitChoice, view]);
   const browsing = !orbit && !comparing;
@@ -244,8 +244,8 @@ export function TechAtlas({
   }
 
   const guide = introduction || (orbit && (ko
-    ? "궤도에서 기술을 고르면 같은 기술을 쓴 프로젝트가 한 노선에 이어집니다."
-    : "Choose a skill in orbit to follow the projects that share it.")) || (comparison
+    ? "유리알을 눌러 기술을 고르고, 노선 위의 프로젝트를 열어 보세요."
+    : "Pick a skill in orbit, then open a project along its route.")) || (comparison
     ? ko ? "기술을 따라 프로젝트를 탐색하고, 같은 기술로 무엇을 만들었는지 비교해 보세요."
       : "Explore the projects behind each skill and compare what I built with it."
     : ko ? "프로젝트를 열어 작업 내용을 보거나, 기술을 골라 어디에 썼는지 살펴보세요."
@@ -369,7 +369,7 @@ export function TechAtlas({
         )}
         {secondary && <span className="chosen-view">{VIEWS[view as keyof typeof VIEWS][locale]}</span>}
         <div ref={choices} id={`${id}-choices`} role="group" aria-label={ko ? "기술 선택" : "Select skill"}>
-          {orbit && <ProjectOrbit data={orbit} choose={selectOrbit} pageIndex={orbitChoice.page}
+          {orbit && <ProjectOrbit data={orbit} choose={selectOrbit} choice={orbitChoice}
             lang={lang} onCompare={showComparison} onMap={revealOnMap} />}
           {comparing && comparison && (
             <ProjectComparison
