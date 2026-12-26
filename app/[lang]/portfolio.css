@@ -38,15 +38,6 @@
   }
   .project-archive .archive-intro { max-width: 38em; font-size: 17px; }
   .project-archive .breadcrumb { display: flex; width: fit-content; min-height: 44px; }
-  #tech { background: #132e42; color: #f3fbfe; }
-  #tech .section-heading { display: block; }
-  #tech .section-heading p {
-    max-width: 36em;
-    color: #cde1ee;
-    font-size: clamp(16px, 1.45vw, 22px);
-    margin-top: 18px;
-    line-height: 1.55;
-  }
   #about { background: #e8ece8; color: #061510; }
   #about .about-intro h2 {
     font-size: clamp(36px, 4.55vw, 82px);

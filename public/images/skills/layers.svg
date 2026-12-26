@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 176" fill="none">
+  <defs>
+    <radialGradient id="light" cx="48%" cy="13%" r="87%">
+      <stop stop-color="#475cab"/><stop offset="1" stop-color="#162965"/>
+    </radialGradient>
+    <linearGradient id="leaf" x2=".22" y2="1">
+      <stop stop-color="#ffffff" stop-opacity=".44"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#641b00" stop-opacity=".16"/>
+    </linearGradient>
+    <pattern id="graph" width="23" height="23" patternUnits="userSpaceOnUse" patternTransform="rotate(-9)">
+      <path d="M0 23V0H23" stroke="#eeffff" stroke-opacity=".16"/>
+    </pattern>
+    <filter id="cast" x="-45%" y="-45%" width="200%" height="205%">
+      <feDropShadow dx="1" dy="9" stdDeviation="6" flood-color="#001019" flood-opacity=".45"/>
+    </filter>
+    <filter id="small" x="-35%" y="-35%" width="170%" height="180%">
+      <feDropShadow dx=".5" dy="3" stdDeviation="1" flood-color="#060615" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <path fill="url(#light)" d="M0 0h520v176H0z"/>
+  <path fill="url(#graph)" d="M0 0h520v176H0z"/>
+  <g stroke="#9daaff" stroke-width="2" opacity=".65">
+    <path d="M-20 99h74l43-45 54 32 64 7m89 6 60 21 46-45 37 15 44-58h39"/>
+    <path d="M23 127h62l35-36 30 21 66 3m108-37 38-21 66 71h82" stroke-dasharray="5 6"/>
+  </g>
+  <g fill="#a3eedd"><circle cx="97" cy="54" r="5"/><circle cx="151" cy="86" r="5"/><circle cx="410" cy="75" r="5"/><circle cx="364" cy="120" r="5"/><circle cx="447" cy="90" r="5"/></g>
+  <g filter="url(#cast)">
+    <g transform="translate(260 113)">
+    <path fill="#b1aeff" d="m0-33 80 33v12L0 48l-80-36V0Z"/>
+    <path fill="#7260c8" d="m0 31 80-31v12L0 48Z"/>
+    <path fill="#9581f7" d="m0-36 80 36L0 36l-80-36Z"/>
+    <path fill="url(#leaf)" d="m0-36 80 36L0 36l-80-36Z" stroke="#ffffff" stroke-opacity=".5"/>
+  </g>
+    <g transform="translate(260 84)">
+    <path fill="#75b2ff" d="m0-33 80 33v12L0 48l-80-36V0Z"/>
+    <path fill="#3159ab" d="m0 31 80-31v12L0 48Z"/>
+    <path fill="#568dff" d="m0-36 80 36L0 36l-80-36Z"/>
+    <path fill="url(#leaf)" d="m0-36 80 36L0 36l-80-36Z" stroke="#ffffff" stroke-opacity=".5"/>
+  </g>
+    <g transform="translate(260 55)">
+    <path fill="#5aaebb" d="m0-33 80 33v12L0 48l-80-36V0Z"/>
+    <path fill="#2b8496" d="m0 31 80-31v12L0 48Z"/>
+    <path fill="#8be8ec" d="m0-36 80 36L0 36l-80-36Z"/>
+    <path fill="url(#leaf)" d="m0-36 80 36L0 36l-80-36Z" stroke="#ffffff" stroke-opacity=".5"/>
+  </g>
+    <path d="m220 56 29-9 10 8 36-6" stroke="#2369ac" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+  </g>
+</svg>

@@ -14,6 +14,8 @@ const { outputText } = ts.transpileModule(source, {
 });
 const {
   buildTechAtlas,
+  skillExamples,
+  skillRows,
   techBubbleRadius,
   layoutTechBubbles,
   techBubblesOverlap,
@@ -111,6 +113,31 @@ assert.deepEqual(
   "building the map must not mutate repository data",
 );
 assert.equal(buildTechAtlas([], [], relations).links.length, 0);
+for (let n = 0; n <= 36; n++) {
+  const items = Array.from({ length: n }, (_, id) => ({
+    id, name: id === 5 ? "Socket.IO" : "Skill " + id,
+  }));
+  const before = structuredClone(items);
+  const rows = skillRows(items);
+  assert.deepEqual(items, before);
+  assert.deepEqual(rows.flat().sort((a, b) => a.id - b.id), before);
+  assert.ok(rows.every((row) => row.length <= 3 && (n === 1 || row.length >= 2)));
+  if (n >= 9) assert.equal(rows[1][1].name, "Socket.IO");
+}
+const multiple = buildTechAtlas(technologies, projects, [
+  { ...relations[0], project_id: "p2", usage_note: "Dashboard" },
+  { ...relations[2], project_id: "p2" },
+  ...relations,
+]);
+const second = skillExamples(multiple, "t:1", "p2");
+assert.deepEqual(second.options.map((item) => item.id), ["p1", "p2"]);
+assert.equal(second.index, 1);
+assert.equal(second.note, "Dashboard");
+assert.deepEqual([...second.peers], ["t2"]);
+assert.equal(skillExamples(multiple, "t2", second.active.id).active.id, "p2");
+assert.equal(skillExamples(multiple, "t:1", "private-project").note, "UI implementation");
+assert.equal(skillExamples(multiple, "t3", "p1").active, undefined);
+assert.equal(skillExamples(multiple, "t3").peers.size, 0);
 const radii = [0, 1, 2, 5, 10].map((count) => techBubbleRadius(count, 10));
 for (let count = 0; count <= 10; count++) {
   const previousRadius = Math.sqrt(
@@ -182,5 +209,5 @@ for (const width of [480, 760, 900])
     }
   }
 console.log(
-  "Atlas checks passed: real links, deduplicated counts, isolated nodes, area scaling, deterministic packing, no label overlap, immutable inputs.",
+  "Atlas checks passed: skill rails, project switching, linked notes, deduplicated counts, isolated nodes, area scaling, deterministic packing, no label overlap, immutable inputs.",
 );

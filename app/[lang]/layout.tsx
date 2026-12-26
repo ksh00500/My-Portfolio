@@ -9,6 +9,7 @@ import { ProjectNavigation } from "@/components/PortfolioNavState";
 import type { Locale } from "@/lib/types";
 import "./portfolio.css";
 import "../showcase.css";
+import "./skills.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,

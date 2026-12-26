@@ -183,8 +183,8 @@ export default async function Home({
               {heading(
                 "tech.description",
                 ko
-                  ? "기술을 선택하면 사용한 프로젝트와 관련 이력을 볼 수 있어요."
-                  : "Choose a skill to see related projects and experience.",
+                  ? "기술을 고르면 사용한 프로젝트와 함께 쓴 기술이 보입니다."
+                  : "Choose a skill to see where I used it and what I used alongside it.",
               )}
             </p>
           </div>

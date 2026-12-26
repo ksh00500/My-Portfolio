@@ -154,9 +154,6 @@
   letter-spacing: 0;
   transition: border-color 160ms, color 160ms, background-color 160ms;
 }
-.tech-picks .tech-expand {
-  padding-inline: 6px;
-}
 .tech-atlas [data-skill] small {
   flex-shrink: 0;
   font-size: 14px;
@@ -212,16 +209,9 @@
 .tech-detail p + p {
   margin-top: 8px;
 }
-.tech-detail .tech-picks,
-.tech-project,
-.tech-evidence {
-  margin-top: 20px;
-}
-.tech-project,
 .tech-evidence {
   border-top: 1px solid var(--tech-line);
 }
-.tech-project-link,
 .tech-sources a {
   display: flex;
   align-items: center;
@@ -229,21 +219,6 @@
   color: var(--tech-text);
   text-align: left;
   text-decoration: none;
-}
-.tech-project-link {
-  justify-content: space-between;
-  width: 100%;
-  min-height: 64px;
-  padding-block: 12px;
-  font-size: 21px;
-  line-height: 1.32;
-  letter-spacing: -.025em;
-  font-weight: 640;
-}
-.tech-detail h3 .tech-project-link {
-  padding-top: 0;
-  font: inherit;
-  min-height: 44px;
 }
 .tech-detail .nav-arrow {
   width: 1.25em;
@@ -451,13 +426,6 @@
     grid-row: 1;
     font-size: 15px;
     padding-top: 16px;
-  }
-  .tech-project {
-    margin-top: 12px;
-  }
-  .tech-project-link {
-    min-height: 50px;
-    font-size: 20px;
   }
   .tech-detail .tech-reselect {
     margin-top: 6px;

@@ -7,6 +7,23 @@ export interface AtlasLink {
   primary: boolean;
 }
 
+/** Keep each rail readable and avoid an isolated last item. Never mutate the ranking. */
+export function skillRows(technologies: readonly Technology[]) {
+  const items = [...technologies];
+  const rows: Technology[][] = [];
+  // Center the initial example when it is already among the highlights.
+  const socket = items.findIndex((item) => item.name === "Socket.IO");
+  if (items.length >= 9 && socket >= 0 && socket < 9) {
+    [items[4], items[socket]] = [items[socket], items[4]];
+  }
+  for (let i = 0; i < items.length;) {
+    const amount = items.length - i === 4 ? 2 : 3;
+    rows.push(items.slice(i, i + amount));
+    i += amount;
+  }
+  return rows;
+}
+
 export const BUBBLE_MIN_RADIUS = 16;
 export const BUBBLE_MAX_RADIUS = 40;
 export const TECH_CATEGORY_COLORS = [
@@ -236,4 +253,22 @@ export function buildTechAtlas(
   );
   const categories = [...new Set(techs.map((t) => t.category))];
   return { techs, projects: products, links, byTech, byProject, categories };
+}
+
+/** Use stable project IDs so a companion skill can open on the same example. */
+export function skillExamples(
+  atlas: ReturnType<typeof buildTechAtlas>,
+  technologyId?: string,
+  preferredProjectId?: string,
+) {
+  const links = technologyId ? atlas.byTech.get(technologyId) ?? [] : [];
+  const byId = new Map(links.map((link) => [link.projectId, link]));
+  const options = atlas.projects.filter((project) => byId.has(project.id));
+  const index = Math.max(0, options.findIndex((project) => project.id === preferredProjectId));
+  const active = options[index];
+  const peers = new Set(links.flatMap(({ projectId }) =>
+    atlas.byProject.get(projectId)?.map((link) => link.technologyId) ?? [],
+  ));
+  if (technologyId) peers.delete(technologyId);
+  return { options, index, active, peers, note: active && byId.get(active.id)?.note };
 }

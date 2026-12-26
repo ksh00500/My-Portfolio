@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 176" fill="none">
+  <defs>
+    <radialGradient id="light" cx="48%" cy="13%" r="87%">
+      <stop stop-color="#3165a8"/><stop offset="1" stop-color="#153562"/>
+    </radialGradient>
+    <linearGradient id="leaf" x2=".22" y2="1">
+      <stop stop-color="#ffffff" stop-opacity=".44"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#641b00" stop-opacity=".16"/>
+    </linearGradient>
+    <pattern id="graph" width="23" height="23" patternUnits="userSpaceOnUse" patternTransform="rotate(-9)">
+      <path d="M0 23V0H23" stroke="#eeffff" stroke-opacity=".16"/>
+    </pattern>
+    <filter id="cast" x="-45%" y="-45%" width="200%" height="205%">
+      <feDropShadow dx="1" dy="9" stdDeviation="6" flood-color="#001019" flood-opacity=".45"/>
+    </filter>
+    <filter id="small" x="-35%" y="-35%" width="170%" height="180%">
+      <feDropShadow dx=".5" dy="3" stdDeviation="1" flood-color="#060615" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <path fill="url(#light)" d="M0 0h520v176H0z"/>
+  <path fill="url(#graph)" d="M0 0h520v176H0z"/>
+  <g stroke="#69bdff" stroke-width="2.2" opacity=".85">
+    <path d="M0 46h45l38 37h127m-229 24h75l28-29M120 87l32-31h84M32 185l50-50h128m119-50h109l27-27h72M385 83l36 37h136m-124-4 51 52"/>
+  </g>
+  <defs>
+    <linearGradient id="body">
+      <stop stop-color="#4377c8"/><stop offset=".14" stop-color="#96cfff"/><stop offset=".42" stop-color="#438cf2"/><stop offset=".83" stop-color="#1d5093"/><stop offset="1" stop-color="#9bcfff"/>
+    </linearGradient>
+    <linearGradient id="surface" x2=".6" y2=".7">
+      <stop stop-color="#f6faff"/><stop offset=".44" stop-color="#93d9ff"/><stop offset="1" stop-color="#548cde"/>
+    </linearGradient>
+    <g id="platter">
+      <path d="M0 0v25a64 21 0 0 0 128 0V0Z" fill="url(#body)"/>
+      <ellipse cx="64" rx="64" ry="21" fill="url(#surface)" stroke="#c6eeff" stroke-width="1.8"/>
+      <circle cx="98" cy="30" r="3" fill="#90fee4"/><circle cx="108" cy="27" r="3" fill="#a7deff"/>
+    </g>
+    <g id="sheet">
+      <rect width="91" height="69" rx="8" fill="#072753" stroke="#63affc"/>
+      <path d="M1 16h89" stroke="#639eea"/>
+      <path d="M11 8h22" stroke="#bbebff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M12 28h16m-16 12h16m-16 12h16m10-24h40m-40 12h24m-24 12h31" stroke="#5d9edf" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g filter="url(#cast)">
+    <use href="#sheet" transform="translate(92 46) skewY(-12)"/>
+    <use href="#sheet" transform="translate(347 48) skewY(14)"/>
+    <g transform="translate(197 42)">
+      <use href="#platter" y="68"/><use href="#platter" y="34"/><use href="#platter"/>
+    </g>
+  </g>
+  <path d="M145 119h37l-10-10m10 10-10 10m166-92h37l-10-10m10 10L365 47" stroke="#96ffdf" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

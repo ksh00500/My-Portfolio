@@ -3,22 +3,23 @@
 import Link from "next/link";
 import { ProjectArtwork } from "./ProjectArtwork";
 import { useId, useMemo, useRef } from "react";
+import { SkillBead } from "./SkillBead";
 import { ArrowRight } from "@/components/ArrowRight";
 import { useTabState } from "@/components/PortfolioNavState";
 import { TechBubbleMap } from "@/components/TechBubbleMap";
 import { TechEvidencePanel } from "@/components/TechEvidencePanel";
-import { buildTechAtlas } from "@/lib/tech-atlas";
+import { buildTechAtlas, skillExamples, skillRows } from "@/lib/tech-atlas";
 import { technologyContextCounts } from "@/lib/technology-evidence";
 import { categoryLabel, projectName, statusLabel } from "@/lib/presentation";
 import { projectSummary } from "@/lib/types";
 import type { Locale, Technology, Relation, Project, TechnologyContext } from "@/lib/types";
 
-type Selection = { kind: "tech" | "project"; id: string } | null;
+type Selection = { kind: "tech"; id: string; projectId?: string } | { kind: "project"; id: string } | null;
 const EMPTY_CONTEXTS: TechnologyContext[] = [];
 const VIEWS = {
-  quick: ["빠른 선택", "Quick picks"],
+  quick: ["주요 기술", "Highlights"],
   map: ["사용 빈도 지도", "Usage map"],
-  list: ["목록", "List"],
+  list: ["전체 목록", "All skills"],
 } as const;
 const STATUSES = {
   usable: ["활용 중", "In use"],
@@ -27,19 +28,36 @@ const STATUSES = {
   unknown: ["상태 미등록", "Not recorded"],
 } as const;
 
-function ProjectLink({ project, lang }: { project: Project; lang: Locale }) {
+// The covers illustrate the projects. Only explicit public records supply the skill links.
+const covers = new Map([
+  ["postit-meeting", "postit"], ["nrc-ddss", "database"], ["mungsil", "cloud"],
+  ["ysu-cloud-mlops", "layers"], ["murim-roguelike", "mountain"], ["skillmcp", "connections"],
+]);
+
+function ProjectLink({ project, lang, note }: {
+  project: Project;
+  lang: Locale;
+  note?: string | null;
+}) {
+  const cover = covers.get(project.slug);
+  const summary = projectSummary(project, lang);
   return (
-    <Link
-      className="tech-project-link"
-      href={`/${lang}/projects/${encodeURIComponent(project.slug)}`}
-      data-project-origin="tech"
-      aria-haspopup="dialog"
-      scroll={false}
-    >
-      <ProjectArtwork slug={project.slug} />
-      <span>{projectName(project, lang)}</span>
-      <ArrowRight />
-    </Link>
+    <div className="skill-project">
+      <Link
+        className="skill-case"
+        href={`/${lang}/projects/${encodeURIComponent(project.slug)}`}
+        data-project-origin="tech"
+        aria-haspopup="dialog"
+        scroll={false}
+      >
+        <span className="skill-cover" aria-hidden="true" data-cover={cover}>
+          {!cover && <ProjectArtwork slug={project.slug} />}
+        </span>
+        <span className="skill-case-name">{projectName(project, lang)}<ArrowRight /></span>
+      </Link>
+      {note && <p className="skill-note">{note}</p>}
+      {summary && note !== summary && <p>{summary}</p>}
+    </div>
   );
 }
 
@@ -99,7 +117,8 @@ export function TechAtlas({
   );
   const ranked = [...matches].sort((a, b) => counts[b.id] - counts[a.id]);
   const linked = ranked.filter((t) => counts[t.id] > 0);
-  const canExpand = !filtered && linked.length > 0 && linked.length < ranked.length;
+  const highlights = filtered || !linked.length ? ranked : linked;
+  const preview = highlights.slice(0, 9);
   const selectedProject = selection?.kind === "project"
     ? model.projects.find((p) => p.id === selection.id)
     : undefined;
@@ -107,18 +126,21 @@ export function TechAtlas({
     ? undefined
     : (selection?.kind === "tech" && matches.find((t) => t.id === selection.id)) ||
       matches.find((t) => t.name.toLowerCase() === term) ||
-      linked.find((t) => t.name === "Socket.IO") ||
+      preview.find((t) => t.name === "Socket.IO" && counts[t.id]) ||
       ranked[0];
-  const showAll = !canExpand || expanded || Boolean(selectedTech && !counts[selectedTech.id]);
-  const linkedProjects = selectedTech
-    ? model.byTech.get(selectedTech.id) ?? []
-    : [];
+  const { options: projectOptions, index: projectIndex, active, peers, note } = skillExamples(
+    model, selectedTech?.id, selection?.kind === "tech" ? selection.projectId : undefined,
+  );
   const linkedIds = new Set(selectedProject
     ? model.byProject.get(selectedProject.id)?.map((link) => link.technologyId)
     : []);
-  const stack = (projectId: string) =>
-    model.techs.filter((t) => model.byProject.get(projectId)?.some((link) => link.technologyId === t.id));
-  const peers = new Set(linkedProjects.flatMap(({ projectId }) => stack(projectId).map((t) => t.id)));
+  const example = selectedProject ?? active;
+  const stack = example ? model.byProject.get(example.id) : undefined;
+  const companions = model.techs.filter((t) =>
+    t.id !== selectedTech?.id && stack?.some((link) => link.technologyId === t.id),
+  );
+  const showAll = expanded || !!(selectedTech && !preview.includes(selectedTech));
+  const rows = skillRows(showAll ? ranked : preview);
   const selectedContexts = contexts.filter((row) => row.technologyId === selectedTech?.id);
   const description = selectedTech && (
     (ko ? selectedTech.description_ko : selectedTech.description_en) || selectedTech.description
@@ -128,7 +150,7 @@ export function TechAtlas({
   function focusChoice(firstNew = false) {
     requestAnimationFrame(() => {
       const button = choices.current?.querySelector<HTMLButtonElement>(
-        firstNew ? '[data-projects="0"]' : '[data-skill][aria-pressed="true"]',
+        firstNew ? '[data-skill]:not([data-featured])' : '[data-skill][aria-pressed="true"]',
       ) ?? choices.current?.querySelector<HTMLButtonElement>("[data-skill]");
       button?.focus({ preventScroll: true });
       button?.scrollIntoView({ block: "nearest" });
@@ -137,21 +159,27 @@ export function TechAtlas({
 
   function revealDetail() {
     requestAnimationFrame(() => {
-      // Keyboard users can open the project with the next Tab, even on long lists.
       const panel = detail.current;
       if (!panel) return;
       panel.focus({ preventScroll: true });
-      const { top } = panel.getBoundingClientRect();
-      if (top < 76 || top + 190 > window.innerHeight) {
-        panel.scrollIntoView({ block: "start" });
+      const { top, height } = panel.getBoundingClientRect();
+      if (top < 72 || top + Math.min(height, 315) > window.innerHeight) {
+        panel.scrollIntoView({ block: "start", behavior: "instant" });
       }
     });
   }
 
-  function selectTech(t: Technology) {
-    setSelection({ kind: "tech", id: t.id });
+  function selectTech(t: Technology, fromProject = false) {
+    if (fromProject && filtered) clearFilters();
+    setSelection({ kind: "tech", id: t.id, projectId: fromProject ? example?.id : undefined });
     if (!counts[t.id]) setExpanded(true);
     revealDetail();
+  }
+
+  function turnProject(by: number) {
+    if (!selectedTech || !projectOptions.length) return;
+    const index = (projectIndex + by + projectOptions.length) % projectOptions.length;
+    setSelection({ kind: "tech", id: selectedTech.id, projectId: projectOptions[index].id });
   }
 
   function clearFilters() {
@@ -160,7 +188,7 @@ export function TechAtlas({
     setProficiency("all");
   }
 
-  function skillButton(t: Technology, list = false) {
+  function skillButton(t: Technology) {
     return (
       <button
         key={t.id}
@@ -173,7 +201,7 @@ export function TechAtlas({
         onClick={() => selectTech(t)}
       >
         <span>{t.name}</span>
-        {list && <span>{status(t)}</span>}
+        <span>{status(t)}</span>
         <small>{counts[t.id]}</small>
       </button>
     );
@@ -261,26 +289,25 @@ export function TechAtlas({
           </div>
         )}
         <div ref={choices} id={`${id}-choices`} role="group" aria-label={ko ? "기술 선택" : "Select skill"}>
-          {view === "quick" && (
-            <div className="tech-picks">
-              {(showAll ? ranked : linked).map((t) => skillButton(t))}
-              {canExpand && (
-                <button
-                  type="button"
-                  className="tech-expand"
-                  aria-expanded={showAll}
-                  aria-controls={`${id}-choices`}
-                  onClick={() => {
-                    setExpanded(!showAll);
-                    if (showAll && selectedTech && !counts[selectedTech.id]) setSelection(null);
-                    focusChoice(!showAll);
-                  }}
-                >
-                  {showAll
-                    ? ko ? "프로젝트가 연결된 기술만 보기" : "Show linked skills only"
-                    : ko ? `기술 ${ranked.length}개 모두 보기` : `Show all ${ranked.length} skills`}
-                </button>
-              )}
+          {view === "quick" && rows.length > 0 && (
+            <div className="skill-instrument">
+              {rows.map((row, i) => (
+                <div className="skill-rod" key={i}>
+                  {row.map((t) => (
+                    <SkillBead
+                      key={t.id}
+                      tech={t}
+                      lang={lang}
+                      featured={preview.includes(t)}
+                      controls={`${id}-detail`}
+                      count={counts[t.id]}
+                      active={selectedTech?.id === t.id}
+                      related={selectedProject ? linkedIds.has(t.id) : peers.has(t.id)}
+                      onChoose={selectTech}
+                    />
+                  ))}
+                </div>
+              ))}
             </div>
           )}
           {view === "map" && (
@@ -304,40 +331,52 @@ export function TechAtlas({
             return nodes.length > 0 && (
               <section key={name} className="tech-family">
                 <h3>{categoryLabel(name, lang)}</h3>
-                <div className="tech-rows">{nodes.map((t) => skillButton(t, true))}</div>
+                <div className="tech-rows">{nodes.map((t) => skillButton(t))}</div>
               </section>
             );
           })}
         </div>
-        {model.projects.length > 0 && (
-          <select
-            className="tech-by-project"
-            aria-controls={`${id}-detail`}
-            aria-label={ko ? "프로젝트별 기술 보기" : "Find skills by project"}
-            value={selectedProject?.id ?? ""}
-            onChange={(e) => {
-              clearFilters();
-              setSelection(e.target.value ? { kind: "project", id: e.target.value } : null);
-            }}
-          >
-            <option value="">{ko ? "프로젝트별 기술 보기" : "Find skills by project"}</option>
-            {model.projects.map((p) => (
-              <option key={p.id} value={p.id}>{projectName(p, lang)}</option>
-            ))}
-          </select>
-        )}
-        {selectedProject && (
-          <button
-            type="button"
-            className="tech-reselect"
-            aria-controls={`${id}-detail`}
-            onClick={revealDetail}
-          >
-            {ko ? "선택한 프로젝트의 기술 보기" : "View skills for this project"}
-          </button>
-        )}
+        <div className="skill-actions">
+          {view === "quick" && ranked.length > preview.length && (
+            <button
+              type="button"
+              className="tech-expand"
+              aria-expanded={showAll}
+              aria-controls={`${id}-choices`}
+              onClick={() => {
+                setExpanded(!showAll);
+                if (showAll && selectedTech && !preview.includes(selectedTech)) setSelection(null);
+                focusChoice(!showAll);
+              }}
+            >
+              {showAll
+                ? ko ? "주요 기술만 보기" : "Show highlights"
+                : ko ? `기술 ${ranked.length}개 모두 보기` : `Show all ${ranked.length} skills`}
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d={showAll ? "m4 13 6-6 6 6" : "m4 7 6 6 6-6"} />
+              </svg>
+            </button>
+          )}
+          {model.projects.length > 0 && (
+            <select
+              className="tech-by-project"
+              aria-controls={`${id}-detail`}
+              aria-label={ko ? "프로젝트별 기술 보기" : "Find skills by project"}
+              value={selectedProject?.id ?? ""}
+              onChange={(e) => {
+                clearFilters();
+                if (e.target.value) revealDetail();
+                setSelection(e.target.value ? { kind: "project", id: e.target.value } : null);
+              }}
+            >
+              <option value="">{ko ? "프로젝트별 보기" : "By project"}</option>
+              {model.projects.map((p) => (
+                <option key={p.id} value={p.id}>{projectName(p, lang)}</option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
-
       <aside
         id={`${id}-detail`}
         className="tech-detail"
@@ -346,55 +385,55 @@ export function TechAtlas({
         ref={detail}
         hidden={!selectedTech && !selectedProject}
       >
-        {selectedTech && (
-          <>
-            <div role="status">
+        <div className="skill-heading" role="status" aria-atomic="true">
+          {selectedTech && (
+            <>
               <div className="tech-current">
                 <h3>{selectedTech.name}</h3>
                 <span>{categoryLabel(selectedTech.category, lang)} · {status(selectedTech)}</span>
               </div>
-              <p>
-                {linkedProjects.length
-                  ? ko ? `연결된 프로젝트 ${linkedProjects.length}개` : `${linkedProjects.length} linked project${linkedProjects.length === 1 ? "" : "s"}`
-                  : ko ? "아직 연결된 프로젝트가 없습니다." : "No projects linked yet."}
-              </p>
+              {description && <p className="tech-description">{description}</p>}
+            </>
+          )}
+          {selectedProject && (
+            <div className="tech-current">
+              <h3>{ko ? "프로젝트별 기술" : "Project stack"}</h3>
+              <span>{statusLabel(selectedProject.status, lang)}</span>
             </div>
-            {description && <p className="tech-description">{description}</p>}
-            {model.projects.map((project) => {
-              const link = linkedProjects.find((entry) => entry.projectId === project.id);
-              if (!link) return null;
-              const others = stack(project.id).filter((t) => t.id !== selectedTech.id);
-              return (
-                <div className="tech-project" key={project.id}>
-                  <ProjectLink project={project} lang={lang} />
-                  {link.note && <p>{link.note}</p>}
-                  {others.length > 0 && (
-                    <p>{ko ? "함께 쓴 기술 " : "Also used "}{others.map((t) => t.name).join(", ")}</p>
-                  )}
-                </div>
-              );
-            })}
-            <TechEvidencePanel contexts={selectedContexts} lang={lang} />
-          </>
-        )}
-        {selectedProject && (
-          <>
-            <div role="status">
-              <h3><ProjectLink project={selectedProject} lang={lang} /></h3>
-              <p>{statusLabel(selectedProject.status, lang)}</p>
-              <p>{projectSummary(selectedProject, lang)}</p>
-            </div>
-            {linkedIds.size ? (
-              <div className="tech-picks">
-                {stack(selectedProject.id).map((t) => (
-                  <button key={t.id} type="button" onClick={() => selectTech(t)}>{t.name}</button>
-                ))}
+          )}
+          {projectOptions.length > 1 && (
+            <span className="skill-announcement">{example && projectName(example, lang)}</span>
+          )}
+        </div>
+        {selectedTech && (
+          <div className="skill-count">
+            <span>{projectOptions.length
+              ? ko ? `연결된 프로젝트 ${projectOptions.length}개` : `${projectOptions.length} linked project${projectOptions.length === 1 ? "" : "s"}`
+              : ko ? "아직 연결된 프로젝트가 없습니다." : "No projects linked yet."}</span>
+            {projectOptions.length > 1 && (
+              <div className="skill-turn">
+                <button type="button" aria-label={ko ? "이전 연결 프로젝트" : "Previous linked project"} onClick={() => turnProject(-1)}>‹</button>
+                <span>{projectIndex + 1} / {projectOptions.length}</span>
+                <button type="button" aria-label={ko ? "다음 연결 프로젝트" : "Next linked project"} onClick={() => turnProject(1)}>›</button>
               </div>
-            ) : (
-              <p>{ko ? "아직 연결된 기술이 없습니다." : "No skills linked yet."}</p>
             )}
-          </>
+          </div>
         )}
+        {example && <ProjectLink project={example} lang={lang} note={note} />}
+        {companions.length > 0 ? (
+          <div className="skill-companions">
+            <span>{selectedProject
+              ? ko ? "사용 기술" : "Skills used"
+              : ko ? "함께 쓴 기술" : "Also used"}</span>
+            {companions.map((t) => (
+              <button key={t.id} type="button" onClick={() => selectTech(t, true)}
+                aria-controls={`${id}-detail`}>
+                {t.name}
+              </button>
+            ))}
+          </div>
+        ) : selectedProject && <p className="tech-description">{ko ? "아직 연결된 기술이 없습니다." : "No skills linked yet."}</p>}
+        <TechEvidencePanel contexts={selectedContexts} lang={lang} />
         <button type="button" className="tech-reselect" onClick={() => focusChoice()}>
           {ko ? "기술 다시 선택" : "Back to skills"}
         </button>

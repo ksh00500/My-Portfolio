@@ -518,9 +518,6 @@
   .copy-project button:hover { background: #0a3927; }
   .copy-project [role="status"]:not(:empty) { margin-top: 9px; font-size: 14px; color: inherit; }
   .copy-project input { margin-top: 6px; font-size: 16px; border: 1px solid #658875; padding: 8px; width: 100%; background: #fff; color: #132d22; }
-  .tech-project-link .work-art { width: 42px; }
-  .tech-detail .tech-project-link { padding-right: 7px; }
-  .tech-project-link .work-art + span { margin-right: auto; }
   #about .career-row { padding-block: 24px; }
   #about .career-row time { font-variant-numeric: tabular-nums; }
   @media (max-width: 760px) {

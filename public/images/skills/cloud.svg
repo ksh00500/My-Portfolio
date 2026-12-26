@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 176" fill="none">
+  <defs>
+    <radialGradient id="light" cx="48%" cy="13%" r="87%">
+      <stop stop-color="#83bef5"/><stop offset="1" stop-color="#243f7c"/>
+    </radialGradient>
+    <linearGradient id="leaf" x2=".22" y2="1">
+      <stop stop-color="#ffffff" stop-opacity=".44"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#641b00" stop-opacity=".16"/>
+    </linearGradient>
+    <pattern id="graph" width="23" height="23" patternUnits="userSpaceOnUse" patternTransform="rotate(-9)">
+      <path d="M0 23V0H23" stroke="#eeffff" stroke-opacity=".16"/>
+    </pattern>
+    <filter id="cast" x="-45%" y="-45%" width="200%" height="205%">
+      <feDropShadow dx="1" dy="9" stdDeviation="6" flood-color="#001019" flood-opacity=".45"/>
+    </filter>
+    <filter id="small" x="-35%" y="-35%" width="170%" height="180%">
+      <feDropShadow dx=".5" dy="3" stdDeviation="1" flood-color="#060615" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <path fill="url(#light)" d="M0 0h520v176H0z"/>
+  <path fill="url(#graph)" d="M0 0h520v176H0z"/>
+  <circle cx="356" cy="54" r="41" fill="#ffcb66"/>
+  <circle cx="356" cy="54" r="39" fill="url(#leaf)"/>
+  <defs>
+    <radialGradient id="mist" cx=".42" cy=".15" r=".8">
+      <stop stop-color="#fff"/><stop offset=".7" stop-color="#c7e4ff"/><stop offset="1" stop-color="#88b5e9"/>
+    </radialGradient>
+  </defs>
+  <g filter="url(#cast)">
+    <path d="M189 140a38 38 0 0 1-4-76 36 36 0 0 1 44-19 56 56 0 0 1 100 26 35 35 0 0 1-4 69Z" fill="url(#mist)"/>
+    <path d="M163 85q5-12 22-13m13-14q10-11 22-7m23-10q20-20 47-10" stroke="#fff" stroke-opacity=".8" stroke-width="5" stroke-linecap="round"/>
+    <path d="m224 89 24 23 46-46" stroke="#2a77b9" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m224 88 24 23 46-46" stroke="#67acde" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#ff9198" d="M108 49c-18-27-53 7 0 38 53-31 18-65 0-38Z" transform="rotate(-14 108 60)"/>
+    <path fill="#ffcf73" d="m398 95 29 3q6 1 6 8l-3 19q-1 6-6 6l-15-2-10 7 1-8-8-1q-5-1-4-7l2-19q1-7 8-6Z"/>
+  </g>
+  <path d="M390 41h23m-11-11v23M105 120h15m-8-7v14M54 88h12m-6-6v12" stroke="#ffeca2" stroke-linecap="round" stroke-width="3"/>
+</svg>
