@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 176">
+  <defs>
+    <linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#574079"/><stop offset="1" stop-color="#28234e"/></linearGradient>
+    <linearGradient id="glass" x2=".2" y2="1"><stop stop-color="#f8f4ff"/><stop offset="1" stop-color="#d4d2f9"/></linearGradient>
+    <linearGradient id="pink" x2=".4" y2="1"><stop stop-color="#ffb7ce"/><stop offset="1" stop-color="#f8698a"/></linearGradient>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".8" fill="#fff" opacity=".24"/></pattern>
+    <filter id="shadow" width="1.8" height="1.8" x="-.4" y="-.4"><feDropShadow dx="0" dy="9" stdDeviation="7" flood-color="#1c122d" flood-opacity=".6"/></filter>
+  </defs>
+  <rect width="520" height="176" fill="url(#sky)"/><rect width="520" height="176" fill="url(#dots)"/>
+  <path fill="none" stroke="#ebc6fe" stroke-width="2" opacity=".38" d="M0 130h113l14-12 9 20 19-60 11 32 22-33h136l18-20 16 17 13-52 10 30h139"/>
+  <g filter="url(#shadow)">
+    <g transform="rotate(-7 250 80)">
+      <rect x="165" y="26" width="173" height="119" rx="12" fill="url(#glass)"/>
+      <rect x="177" y="39" width="68" height="7" rx="3" fill="#9481b6"/>
+      <path d="M184 60v64h132" fill="none" stroke="#bcb7da" stroke-width="2"/>
+      <path d="M201 100v19m21-34v34m21-23v23m21-45v45m21-37v37m21-57v57" stroke="#8e84e0" stroke-width="12"/>
+      <path d="m199 83 21-12 22 11 20-22 23 8 26-23" stroke="#f8698a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <g transform="translate(332 107) rotate(13)"><rect x="-35" y="-35" width="70" height="70" rx="17" fill="url(#pink)"/><path d="M0-20v40M-20 0h40" stroke="#fff9e9" stroke-linecap="round" stroke-width="13"/></g>
+  </g>
+</svg>

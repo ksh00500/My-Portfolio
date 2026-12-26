@@ -183,8 +183,8 @@ export default async function Home({
               {heading(
                 "tech.description",
                 ko
-                  ? "프로젝트를 열어 작업 내용을 보거나, 기술을 골라 어디에 썼는지 살펴보세요."
-                  : "Open a project for details, or choose a skill to see every project that uses it.",
+                  ? "기술을 따라 프로젝트를 탐색하고, 같은 기술로 무엇을 만들었는지 비교해 보세요."
+                  : "Explore the projects behind each skill and compare what I built with it.",
               )}
             </p>
           </div>

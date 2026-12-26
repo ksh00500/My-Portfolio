@@ -1,4 +1,5 @@
 /** Local preview fixture only. No external connection, file database, or production writes. */
+import { previewNames, previewPairs, previewWork } from "./preview-projects.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
@@ -14,7 +15,7 @@ export async function createPreviewData(db) {
     /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value : null;
   await db.exec(`
   CREATE TABLE profiles(id uuid PRIMARY KEY,name_ko text,name_en text,headline text,school_name text,department text,email text,github_url text,is_public boolean DEFAULT true,display_order integer DEFAULT 0,source_notion_id text);
-  CREATE TABLE projects(id uuid PRIMARY KEY,slug text UNIQUE NOT NULL,name text NOT NULL,name_en text,summary text,summary_en text,description text,description_en text,content_markdown text,project_type text,status text,is_featured boolean DEFAULT false,started_at date,ended_at date,period_label text,role text,role_en text,key_contributions text,result_summary text,lessons_learned text,github_url text,live_url text,store_url text,source_code_visibility text,display_order integer DEFAULT 0,is_public boolean DEFAULT true,source_notion_id text);
+  CREATE TABLE projects(id uuid PRIMARY KEY,slug text UNIQUE NOT NULL,name text NOT NULL,name_en text,summary text,summary_en text,description text,description_en text,content_markdown text,project_type text,status text,is_featured boolean DEFAULT false,started_at date,ended_at date,period_label text,role text,role_en text,key_contributions text,key_contributions_en text,result_summary text,lessons_learned text,github_url text,live_url text,store_url text,source_code_visibility text,display_order integer DEFAULT 0,is_public boolean DEFAULT true,source_notion_id text);
   CREATE TABLE technologies(id uuid PRIMARY KEY,name text,category text,proficiency text,description text,description_en text,display_order integer DEFAULT 0,is_public boolean DEFAULT true);
   CREATE TABLE project_technologies(project_id uuid REFERENCES projects(id),technology_id uuid REFERENCES technologies(id),usage_note text,is_primary boolean DEFAULT false,PRIMARY KEY(project_id,technology_id));
   CREATE TABLE project_metrics(id uuid PRIMARY KEY,project_id uuid REFERENCES projects(id),metric_key text,metric_name text,display_value text,comparison text,is_verified boolean DEFAULT false,is_public boolean DEFAULT true);
@@ -51,7 +52,7 @@ export async function createPreviewData(db) {
       id: uuid(p.id),
       slug: p.slug,
       name: p.name,
-      name_en: p.name_en || null,
+      name_en: p.name_en || previewNames[p.slug] || null,
       summary: p.summary_ko,
       summary_en: p.summary_en,
       description: p.description_ko,
@@ -63,9 +64,10 @@ export async function createPreviewData(db) {
       started_at: date(p.started_at),
       ended_at: date(p.ended_at),
       period_label: p.period_note_ko || null,
-      role: p.role,
-      role_en: p.role_en || null,
-      key_contributions: p.key_contributions || null,
+      role: p.role || previewWork[p.slug]?.[0] || null,
+      role_en: p.role_en || previewWork[p.slug]?.[1] || null,
+      key_contributions: p.key_contributions || previewWork[p.slug]?.[2] || null,
+      key_contributions_en: p.key_contributions_en || previewWork[p.slug]?.[3] || null,
       result_summary: p.result_summary || null,
       lessons_learned: p.lessons_learned || null,
       github_url: p.github_url,
@@ -84,17 +86,17 @@ export async function createPreviewData(db) {
       description_en: t.description_en,
       display_order: index,
     });
-  for (const t of data.technologies)
-    for (const slug of t.linked_project_slugs || []) {
-      const p = data.projects.find((p) => p.slug === slug);
-      if (p)
-        await insert("project_technologies", {
-          project_id: uuid(p.id),
-          technology_id: uuid(t.id),
-          usage_note: null,
-          is_primary: false,
-        });
-    }
+  for (const [slug, name, primary] of previewPairs) {
+    const p = data.projects.find((project) => project.slug === slug);
+    const t = data.technologies.find((tech) => tech.name === name);
+    if (!p || !t) throw Error(`Unknown preview pair: ${slug} / ${name}`);
+    await insert("project_technologies", {
+      project_id: uuid(p.id),
+      technology_id: uuid(t.id),
+      usage_note: null,
+      is_primary: primary,
+    });
+  }
   for (const [index, m] of data.project_metrics.entries())
     await insert("project_metrics", {
       id: uuid("metric-" + index),

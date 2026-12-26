@@ -273,6 +273,43 @@ export function skillExamples(
   return { options, index, active, peers, note: active && byId.get(active.id)?.note };
 }
 
+export type ComparisonChoice = { skill?: string; left?: string; right?: string };
+
+/** Resolve choices against the current public graph. A stale or repeated ID
+ * must never produce an unrelated project, or two copies of the same one. */
+export function compareProjects(
+  atlas: ReturnType<typeof buildTechAtlas>,
+  choice: ComparisonChoice = {},
+) {
+  const skills = atlas.techs.filter((t) => (atlas.byTech.get(t.id)?.length ?? 0) >= 2);
+  const skill = skills.find((t) => t.id === choice.skill) ??
+    skills.find((t) => t.name === "Socket.IO") ?? skills[0];
+  if (!skill) return null;
+  const { options } = skillExamples(atlas, skill.id);
+  const left = options.find((p) => p.id === choice.left) ??
+    options.find((p) => p.id !== choice.right) ?? options[0];
+  const right = options.find((p) => p.id === choice.right && p !== left) ??
+    options.find((p) => p !== left);
+  if (!right) return null;
+  const records = (project: Project) => new Map(
+    atlas.byProject.get(project.id)?.map((link) => [link.technologyId, link]),
+  );
+  const a = records(left);
+  const b = records(right);
+  const other = atlas.techs.filter((t) => t.id !== skill.id);
+  const describe = (project: Project, own: typeof a, opposite: typeof b) => ({
+    project,
+    note: own.get(skill.id)?.note,
+    skills: other.filter((t) => own.has(t.id) && !opposite.has(t.id)),
+  });
+  return {
+    skill, skills, options,
+    left: describe(left, a, b),
+    right: describe(right, b, a),
+    common: other.filter((t) => a.has(t.id) && b.has(t.id)),
+  };
+}
+
 /** The overview shows matching edges. A focused skill shows all its projects
  * and the other recorded skills of each individual project, never a union. */
 export function mindBranches(

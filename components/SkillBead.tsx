@@ -13,6 +13,10 @@ function symbolFor(name: string, category: string) {
   if (text.includes("react")) return "react";
   if (text.includes("python")) return "python";
   if (text.includes("phaser")) return "game";
+  if (text.includes("aws")) return "cloud";
+  if (text.includes("vue.js")) return "vue";
+  if (text.includes("prisma")) return "prisma";
+  if (text.includes("lightgbm")) return "layers";
   if (text.includes("java") && !text.includes("javascript")) return "coffee";
   if (text.includes("docker")) return "box";
   if (text.includes("git")) return "branch";
@@ -30,6 +34,8 @@ function symbolFor(name: string, category: string) {
 }
 
 const outlines: Record<string, string> = {
+  vue: "M3 8h10l11 18L35 8h10L24 42ZM13 8h6l5 9 5-9h6",
+  prisma: "M6 33 26 4l15 35-23 5ZM26 4l-8 40",
   data: "M7 12a17 7 0 1 0 34 0a17 7 0 1 0-34 0M7 12v24c0 9 34 9 34 0V12M7 23c0 9 34 9 34 0",
   bolt: "M36 4 9 27h13l-6 17 24-26H27z",
   mcp: "m6 21 14-14a8 8 0 1 1 11 11L19 30m-7-5 10-10m18 12L26 41l-6-6 15-15a6 6 0 0 1 9 8L32 40",

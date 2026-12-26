@@ -20,7 +20,9 @@ npm ci
 npm run preview
 ```
 
-Open `http://127.0.0.1:3100/ko` or `/en`. This **explicit preview command** creates a disposable, in-memory PGlite database on loopback port `55439`, using the historical repository JSON as a fixture. It ignores the existing `DATABASE_URL`, generates temporary administrator secrets, does not persist data, and displays a preview notice. The fixture demonstrates the application; it is not a copy of the live PostgreSQL 17 schema or its current contents. Close with Ctrl+C. `PREVIEW_PORT` can override the web port.
+Open `http://127.0.0.1:3100/ko` or `/en`. This **explicit preview command** creates a disposable, in-memory PGlite database on loopback port `55439`. It ignores the existing `DATABASE_URL`, generates temporary administrator secrets, does not persist data, and displays a preview notice. Close with Ctrl+C. `PREVIEW_PORT` can override the web port.
+
+The local preview starts with 19 projects and 27 skills from the repository fixture. For comparison examples, `scripts/preview-projects.mjs` supplies 41 recorded links across 17 projects and 22 skills from the public November 10, 2026 snapshot. It uses the fixture's slugs and names, adds English titles and summarizes contributions for 11 projects. The nine original links in the historical seed are unchanged. The preview covers a subset of the historical public data and does not reflect the current live database.
 
 For a production-build preview, run `npm run build` followed by `npm run preview:production`. This runs the standalone server with the same temporary fixture. These preview commands are never called by Docker, `npm start`, or production startup.
 
@@ -33,6 +35,7 @@ For a production-build preview, run `npm run build` followed by `npm run preview
 - Search Korean or English names, descriptions, roles, and linked skills. Filters include type, status, and the presence of a service or store URL. The last filter checks for a recorded URL and does not test uptime.
 - In-app project links open a dialog over the list. Closing restores focus and scroll position. Direct links open the standalone page. Link copying uses only the origin, language and encoded slug. Search and selection stay in memory until a full reload.
 - The skill mind map connects the profile to projects and their explicitly recorded technologies. Each project illustration links to its case study. Selecting a skill redraws the branches around that skill, showing each project's usage note and other recorded technologies. Escape returns to the overview. Small screens use a vertical tree. Search also matches project names in Korean and English. Projects without skill records are shown separately when searched by name.
+- Compare appears when at least two distinct public projects share a skill. Select a skill and, when available, change either project. The center shows other skills recorded for both projects. Select one to compare the same pair by that skill. Skills listed under each project open that skill's map. The preview includes 11 skills with two or more projects. Counts and choices on the site follow the public relations it receives.
 - The abacus, usage map, and full list remain available. Skills without project links are still searchable. Only the usage map scales circle area by the number of distinct linked projects. A zero count describes the available links only.
 - Explicit `technology_evidence` links connect skills to work, education, awards, activities and acquired credentials. The detail panel separates practice, learning, attendance and credentials; skills with only non-project evidence appear in their own group. The same event is deduplicated through experience/project references. These records do not increase the bubble's project count. No keywords or related-project stacks are automatically converted into experience.
 - Bubble diameters are now 45–47% of the initial map at the same chart width. Desktop names use native 13px HTML text, independent of circle scaling. A ResizeObserver adapts seeded organic packing to the available width; circle and label shapes are tested separately, and the result is vertically cropped to remove empty space. There is no regular-grid fallback.
@@ -137,7 +140,7 @@ No CRUD test is run against the production database. Use a separate disposable t
 - `lib/schema-introspection.ts` — read-only DB catalog inspection and safe error metadata
 - `lib/admin-data.ts` / `lib/admin-resources.ts` — schema-aware admin CRUD, PK/FK handling
 - `app/api/*` — public read APIs and protected administrator APIs
-- `components/TechAtlas.tsx` and `components/ProjectMindMap.tsx` — interactive project and skill branches, abacus, usage map, and list
+- `components/TechAtlas.tsx`, `components/ProjectMindMap.tsx` and `components/ProjectComparison.tsx` — interactive project and skill branches, side-by-side comparison, abacus, usage map, and list
 - `docker-compose.yml` — existing external `portfolio-net`, web-only deploy
 - `scripts/verify-existing-db.mjs` — PostgreSQL read-only verification
 

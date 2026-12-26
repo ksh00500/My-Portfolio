@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { previewPairs } from "./preview-projects.mjs";
 const source = readFileSync(
   new URL("../lib/tech-atlas.ts", import.meta.url),
   "utf8",
@@ -14,6 +15,7 @@ const { outputText } = ts.transpileModule(source, {
 });
 const {
   buildTechAtlas,
+  compareProjects,
   mindBranches,
   skillExamples,
   skillRows,
@@ -156,7 +158,62 @@ assert.deepEqual(branches(varied, [technologies[0]], "t:1"), [
   ["p1", "UI implementation", ["t2"]], ["p2", "Dashboard", []],
 ], "focus shows companions and notes separately for each public project");
 assert.deepEqual(branches(buildTechAtlas([], [], relations)), []);
+assert.equal(compareProjects(graph), null, "a second distinct public project is required");
+assert.equal(compareProjects(buildTechAtlas([], [], relations)), null);
+const repeated = compareProjects(multiple, { skill: "t:1", left: "p2", right: "p2" });
+assert.equal(repeated.left.project.id, "p2");
+assert.equal(repeated.right.project.id, "p1");
+assert.equal(repeated.left.note, "Dashboard");
+assert.equal(repeated.right.note, "UI implementation");
+assert.deepEqual(repeated.common.map((item) => item.id), ["t2"]);
+assert.deepEqual(repeated.left.skills, []);
+assert.deepEqual(repeated.right.skills, []);
+const stale = compareProjects(varied, { skill: "t3", left: "private-project", right: "p1" });
+assert.equal(stale.skill.id, "t:1");
+assert.equal(stale.left.project.id, "p2");
+assert.equal(stale.right.project.id, "p1");
+assert.deepEqual(stale.common, []);
+assert.deepEqual(stale.right.skills.map((item) => item.id), ["t2"]);
 assert.deepEqual({ technologies, projects, relations }, snapshot);
+
+// Check every selectable pair against the fixture, independent of the UI.
+const fixture = JSON.parse(readFileSync(new URL("../seed/source-data.json", import.meta.url), "utf8"));
+const ordered = (items) => items.map((item, display_order) => ({ ...item, display_order }));
+const demo = buildTechAtlas(ordered(fixture.technologies), ordered(fixture.projects),
+  previewPairs.map(([slug, name, is_primary]) => ({
+    project_id: fixture.projects.find((p) => p.slug === slug).id,
+    technology_id: fixture.technologies.find((t) => t.name === name).id,
+    is_primary,
+  })));
+assert.equal(previewPairs.length, 41);
+assert.equal(demo.links.length, previewPairs.length);
+assert.equal(new Set(demo.links.map((r) => r.projectId)).size, 17);
+assert.equal(new Set(demo.links.map((r) => r.technologyId)).size, 22);
+const initial = compareProjects(demo);
+assert.equal(initial.skills.length, 11);
+assert.equal(initial.skill.name, "Socket.IO");
+assert.deepEqual([initial.left.project.slug, initial.right.project.slug], ["senro", "postit-meeting"]);
+assert.deepEqual(initial.common.map((t) => t.name), ["Node.js · Fastify"]);
+let comparisons = 0;
+for (const { id: skill, name } of initial.skills) {
+  const { options } = compareProjects(demo, { skill });
+  if (name === "React") assert.equal(options.length, 4);
+  for (const a of options) for (const b of options) {
+    if (a.id === b.id) continue;
+    const pair = compareProjects(demo, { skill, left: a.id, right: b.id });
+    assert.equal(pair.left.project, a);
+    assert.equal(pair.right.project, b);
+    assert.equal(pair.skill.id, skill);
+    for (const side of [pair.left, pair.right]) {
+      const expected = previewPairs.filter(([slug]) => slug === side.project.slug).map(([, t]) => t);
+      const actual = [pair.skill, ...pair.common, ...side.skills].map((t) => t.name);
+      assert.deepEqual(actual.sort(), expected.sort());
+    }
+    assert.ok(!pair.left.skills.some((t) => pair.right.skills.includes(t)));
+    comparisons++;
+  }
+}
+console.log(`Verified ${comparisons} ordered project comparisons across ${initial.skills.length} skills.`);
 const radii = [0, 1, 2, 5, 10].map((count) => techBubbleRadius(count, 10));
 for (let count = 0; count <= 10; count++) {
   const previousRadius = Math.sqrt(

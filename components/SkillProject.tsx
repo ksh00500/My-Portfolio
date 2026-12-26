@@ -6,6 +6,8 @@ import { projectSummary, type Project, type Locale } from "@/lib/types";
 
 // The covers illustrate the projects. Only explicit public records supply the skill links.
 const covers = new Map([
+  ["senro", "senro"], ["setstop", "timer"], ["florence", "pharmacy"],
+  ["nrctech-ddss", "database"], ["martial-roguelike", "mountain"],
   ["postit-meeting", "postit"], ["nrc-ddss", "database"], ["mungsil", "cloud"],
   ["ysu-cloud-mlops", "layers"], ["murim-roguelike", "mountain"], ["skillmcp", "connections"],
 ]);
