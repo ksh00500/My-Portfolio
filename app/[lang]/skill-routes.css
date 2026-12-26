@@ -4,9 +4,7 @@
     display: grid;
     grid-template-columns: minmax(0, .97fr) minmax(0, 1.03fr);
     column-gap: 6cqi;
-    margin-top: clamp(26px, 3.15cqi, 48px);
-    padding-top: clamp(30px, 3.55cqi, 55px);
-    border-top: 1px solid var(--tech-line);
+    padding-top: clamp(26px, 2.7cqi, 42px);
     font-size: clamp(15px, 1.38cqi, 20px);
     letter-spacing: -.02em;
     scroll-margin-top: 58px;
@@ -224,35 +222,35 @@
   }
 
   /* The same project emblems used on the work page, in two flat tones. */
-  .work-index .work-art {
+  :is(.work-index, .directory) .work-art {
     box-shadow: none;
     color: var(--art);
     background: color-mix(in srgb, var(--art) 11%, white);
     width: clamp(48px, 4.55cqi, 66px);
   }
-  .work-index .work-art svg { width: 64%; height: 64%; filter: none; }
-  .work-index .work-art i { box-shadow: none; }
+  :is(.work-index, .directory) .work-art svg { width: 64%; height: 64%; filter: none; }
+  :is(.work-index, .directory) .work-art i { box-shadow: none; }
   .work-heading .work-art {
     background: none;
     color: var(--tint);
     width: clamp(55px, 5.4cqi, 78px);
   }
   .work-heading .work-art svg { width: 88%; height: 88%; }
-  .work-index .work-art[data-motif="tiles"]::before { content: none; }
-  .work-index .work-art[data-motif="tiles"] i {
+  :is(.work-index, .directory) .work-art[data-motif="tiles"]::before { content: none; }
+  :is(.work-index, .directory) .work-art[data-motif="tiles"] i {
     background: #37816e;
     transform: rotate(-14deg) translate(-56%, 10%);
     border-radius: 22%;
   }
-  .work-index .work-art[data-motif="tiles"] i:nth-child(2) {
+  :is(.work-index, .directory) .work-art[data-motif="tiles"] i:nth-child(2) {
     background: #7fc5af;
     transform: rotate(-5deg) translate(0,-12%);
   }
-  .work-index .work-art[data-motif="tiles"] i:last-child {
+  :is(.work-index, .directory) .work-art[data-motif="tiles"] i:last-child {
     background: #caf4d9;
     transform: rotate(9deg) translate(52%,-46%);
   }
-  .work-index .work-art[data-motif="petal"] { --art: #a94164; }
+  :is(.work-index, .directory) .work-art[data-motif="petal"] { --art: #a94164; }
 
   @container tech-browser (max-width: 980px) {
     .work-index { column-gap: 4cqi; }

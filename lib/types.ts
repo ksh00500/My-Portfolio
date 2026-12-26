@@ -31,11 +31,11 @@ export interface TechnologyEvidence {
  employment_id?:string|null;leadership_id?:string|null;certification_id?:string|null;
 }
 export interface TechnologyContext {
- id:string;technologyId:string;canonicalKey:string;sourceKind:TechnologySourceKind;
+ id:string;technologyId:string;canonicalKey:string;sourceKind:TechnologySourceKind;sourceId?:string;
  family:'work'|'education'|'award'|'activity'|'certification';
  title:string;note:string;evidenceKind:TechnologyEvidenceKind;
 }
-export interface PortfolioData {profile:Record<string,unknown>|null;projects:Project[];technologies:Technology[];projectTechnologies:Relation[];projectMetrics:Metric[];experiences:Experience[];recognitions:Recognition[];participations:Participation[];leadership:Record<string,unknown>[];employment:Record<string,unknown>[];education:Record<string,unknown>[];certifications:Record<string,unknown>[];mediaAssets:Record<string,unknown>[];assetLinks:Record<string,unknown>[];content:Copy;technologyContexts?:TechnologyContext[];}
+export interface PortfolioData {profile:Record<string,unknown>|null;projects:Project[];technologies:Technology[];projectTechnologies:Relation[];projectMetrics:Metric[];experiences:Experience[];recognitions:Recognition[];participations:Participation[];leadership:Record<string,unknown>[];employment:Record<string,unknown>[];education:Record<string,unknown>[];certifications:Record<string,unknown>[];mediaAssets:Record<string,unknown>[];assetLinks:Record<string,unknown>[];content:Copy;technologyContexts?:TechnologyContext[];projectExperiences?:{project_id:string;experience_id:string}[];}
 export const translate=(content:Copy,key:string,lang:Locale,fallback='')=>content[key]?.[lang]||content[key]?.ko||fallback;
 export const projectSummary=(p:Project,lang:Locale)=> (lang==='en'?(p.summary_en||p.summary):(p.summary_ko||p.summary)) || p.summary || p.description || '';
 export const projectDescription=(p:Project,lang:Locale)=> (lang==='en'?(p.description_en||p.description):(p.description_ko||p.description)) || p.description || projectSummary(p,lang);

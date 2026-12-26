@@ -7,6 +7,7 @@ import { defaultSiteContent } from "@/lib/site-content";
 import { ProjectCard, projectRole } from "@/components/ProjectCard";
 import { RecognitionShowcase } from "@/components/RecognitionShowcase";
 import { CopyEmail, PrintResume } from "@/components/Contact";
+import { publicHistory } from "@/lib/portfolio-directory";
 import { TechAtlas } from "@/components/TechAtlas";
 import { metricLabel, projectMetrics } from "@/lib/metric-label";
 import { projectPeriod } from "@/lib/i18n";
@@ -186,6 +187,7 @@ export default async function Home({
             relations={d.projectTechnologies}
             projects={d.projects}
             contexts={d.technologyContexts}
+            history={publicHistory(d, lang)}
             lang={lang}
           />
         </div>

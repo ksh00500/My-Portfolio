@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { ProjectLink } from "./SkillProject";
+import { PortfolioDirectory } from "./PortfolioDirectory";
+import { buildDirectory, type HistoryRow } from "@/lib/portfolio-directory";
 import { ProjectMindMap } from "./ProjectMindMap";
 import { ProjectComparison } from "./ProjectComparison";
 import { ProjectOrbit, type OrbitChoice } from "./SkillJourneys";
@@ -16,6 +18,7 @@ import { categoryLabel, projectName, statusLabel } from "@/lib/presentation";
 import type { Locale, Technology, Relation, Project, TechnologyContext } from "@/lib/types";
 
 type Selection = { kind: "tech"; id: string; projectId?: string } | { kind: "project"; id: string } | null;
+const EMPTY_HISTORY: HistoryRow[] = [];
 const EMPTY_CONTEXTS: TechnologyContext[] = [];
 const VIEWS = {
   orbit: ["프로젝트별", "By project"],
@@ -43,6 +46,7 @@ export function TechAtlas({
   projects,
   lang,
   contexts = EMPTY_CONTEXTS,
+  history = EMPTY_HISTORY,
 }: {
   title: string;
   introduction: string;
@@ -53,6 +57,7 @@ export function TechAtlas({
   projects: Project[];
   lang: Locale;
   contexts?: TechnologyContext[];
+  history?: HistoryRow[];
 }) {
   const ko = lang === "ko";
   const locale = ko ? 0 : 1;
@@ -69,8 +74,9 @@ export function TechAtlas({
     [techs, projects, relations],
   );
 
+  const directory = useMemo(() => buildDirectory(model, history, contexts, lang), [model, history, contexts, lang]);
   const [selection, setSelection] = useTabState<Selection>("tech-selection", null);
-  const [requestedView, setView] = useTabState("tech-view", initialView && Object.hasOwn(VIEWS, initialView) ? initialView : "orbit");
+  const [requestedView, setView] = useTabState("tech-view", initialView && (initialView === "directory" || Object.hasOwn(VIEWS, initialView)) ? initialView : "orbit");
   const [pair, setPair] = useTabState<ComparisonChoice>("project-comparison", {});
   const comparison = useMemo(() => compareProjects(model, pair), [model, pair]);
   const available = (key: string) => {
@@ -78,13 +84,15 @@ export function TechAtlas({
     if (key === "orbit") return !!model.links.length;
     return true;
   };
-  const view = available(requestedView) ? requestedView : available("orbit") ? "orbit" : "mind";
+  const view = !model.techs.length || !available(requestedView) ? "directory" : requestedView;
+  const searching = view === "directory";
   const mind = view === "mind";
   const comparing = view === "compare";
   const [orbitChoice, selectOrbit] = useTabState<OrbitChoice>("orbit", {});
   const orbit = useMemo(() => view === "orbit" ? projectOrbit(model, orbitChoice.project, orbitChoice.skill) : null,
     [model, orbitChoice, view]);
-  const browsing = !orbit && !comparing;
+  const story = !!orbit || searching;
+  const browsing = !story && !comparing;
   const secondary = SECONDARY.some((key) => key === view);
   const [expanded, setExpanded] = useTabState("tech-expanded", false);
   const [filtersOpen, setFiltersOpen] = useTabState("tech-filters-open", false);
@@ -243,7 +251,7 @@ export function TechAtlas({
     );
   }
 
-  const guide = introduction || (orbit ? "" : comparison
+  const guide = introduction || (story ? "" : comparison
     ? ko ? "기술을 따라 프로젝트를 탐색하고, 같은 기술로 무엇을 만들었는지 비교해 보세요."
       : "Explore the projects behind each skill and compare what I built with it."
     : ko ? "프로젝트를 열어 작업 내용을 보거나, 기술을 골라 어디에 썼는지 살펴보세요."
@@ -251,21 +259,21 @@ export function TechAtlas({
   const header = (
     <div className="section-heading">
       <div>
-        {!orbit && <span className="eyebrow">04 / TECHNICAL SKILLS</span>}
-        <h2 id="skills-title">{title}</h2>
+        {!story && <span className="eyebrow">04 / TECHNICAL SKILLS</span>}
+        <h2 id="skills-title">{searching ? ko ? "전체 탐색" : "Portfolio index" : title}</h2>
       </div>
       {guide && <p>{guide}</p>}
     </div>
   );
-  if (!model.techs.length) return <>{header}<p className="tech-hint">
+  if (!directory.entries.size) return <>{header}<p className="tech-hint">
     {ko ? "아직 공개된 기술이 없습니다." : "No skills published yet."}
   </p></>;
 
   return (
     <>{header}
-    <div className="tech-atlas" data-view={view} data-story={orbit ? true : undefined}>
+    <div className="tech-atlas" data-view={view} data-story={story || undefined}>
       <div className="tech-browser">
-        <div className="tech-toolbar">
+        <div className="tech-toolbar" hidden={!model.techs.length}>
           <div role="group" aria-label={ko ? "기술 보기 방식" : "Skill view"}>
             {Object.entries(VIEWS).filter(([value]) => available(value)).map(([value, labels]) => (
               <button key={value} data-mode={value} type="button" aria-label={labels[locale]} aria-pressed={view === value} onClick={() => {
@@ -286,13 +294,14 @@ export function TechAtlas({
               </button>
             ))}
             <label className="view-picker" data-active={secondary || undefined}>
-              {orbit && <span className="more-label" aria-hidden="true">{ko ? "더보기" : "More"}</span>}
+              {story && <span className="more-label" aria-hidden="true">{ko ? "더보기" : "More"}</span>}
               <svg width="22" height="16" viewBox="0 0 22 16" fill="currentColor" aria-hidden="true">
                 <circle cx="3" cy="8" r="2"/><circle cx="11" cy="8" r="2"/><circle cx="19" cy="8" r="2"/>
               </svg>
-              <select aria-label={orbit ? ko ? "더보기" : "More" : ko ? "다른 보기" : "Other views"} value={secondary ? view : ""}
+              <select aria-label={story ? ko ? "더보기" : "More" : ko ? "다른 보기" : "Other views"} value={secondary ? view : ""}
                 onChange={(e) => setView(e.target.value)}>
                 <option value="" disabled>{ko ? "다른 보기" : "Other views"}</option>
+                {!searching && <option value="directory">{ko ? "전체 탐색" : "Portfolio index"}</option>}
                 {SECONDARY.map((key) => <option key={key} value={key}>{VIEWS[key][locale]}</option>)}
               </select>
             </label>
@@ -367,9 +376,15 @@ export function TechAtlas({
           </div>
         )}
         {secondary && <span className="chosen-view">{VIEWS[view as keyof typeof VIEWS][locale]}</span>}
-        <div ref={choices} id={`${id}-choices`} role="group" aria-label={ko ? "기술 선택" : "Select skill"}>
-          {orbit && <ProjectOrbit data={orbit} choose={selectOrbit} choice={orbitChoice}
-            lang={lang} onMap={revealOnMap} />}
+        <div ref={choices} id={`${id}-choices`} role="group" aria-label={searching ? ko ? "전체 탐색" : "Portfolio index" : ko ? "기술 선택" : "Select skill"}>
+          {story && <PortfolioDirectory directory={directory} model={model} lang={lang} open={searching}
+            onOpen={() => setView("directory")} onClose={model.links.length ? () => setView("orbit") : undefined}
+            onMap={revealOnMap}>
+            {show => orbit && <ProjectOrbit data={orbit} choose={selectOrbit} choice={orbitChoice}
+              lang={lang} onMap={revealOnMap} showRecord={show}
+              records={history.filter(row => row.projects.includes(orbit.project.id))
+                .map(row => directory.entries.get(row.key)!)} />}
+          </PortfolioDirectory>}
           {comparing && comparison && (
             <ProjectComparison
               data={comparison}

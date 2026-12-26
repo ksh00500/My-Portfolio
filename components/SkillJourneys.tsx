@@ -9,6 +9,8 @@ import { projectSummary, type Locale, type Project, type Technology } from "@/li
 import { ArrowRight } from "./ArrowRight";
 import { ProjectArtwork } from "./ProjectArtwork";
 import { projectRole } from "./ProjectCard";
+import type { DirectoryEntry } from "@/lib/portfolio-directory";
+import { DirectoryIcon } from "./PortfolioDirectory";
 import { SkillIcon } from "./SkillBead";
 
 // Keep existing view URLs and tab state. Only the compact button uses a short
@@ -67,10 +69,12 @@ const maxTransfers = 12;
 type Transfer = { project: string; skill: string; page: number; stop: string; top: number };
 export type OrbitChoice = { project?: string; skill?: string; page?: number; trail?: Transfer[] };
 
-export function ProjectOrbit({ data, choose, choice, lang, onMap }: {
+export function ProjectOrbit({ data, choose, choice, lang, onMap, records, showRecord }: {
   data: NonNullable<ReturnType<typeof projectOrbit>>;
   choose: (choice: OrbitChoice) => void;
   choice: OrbitChoice;
+  records: DirectoryEntry[];
+  showRecord: (item: DirectoryEntry) => void;
   lang: Locale;
   onMap: (skill: Technology) => void;
 }) {
@@ -160,6 +164,17 @@ export function ProjectOrbit({ data, choose, choice, lang, onMap }: {
             index={skillPage} length={Math.ceil(skills.length / 7)}
             onPick={(p) => changeSkill(skills[p * 7].id)} />
         </div>
+        {records.length > 0 && (
+          <div className="work-history">
+            {records.map(item => (
+              <button type="button" key={item.key} onClick={() => showRecord(item)}>
+                <DirectoryIcon name={item.group} />
+                <span>{item.title}</span>
+                <ArrowRight />
+              </button>
+            ))}
+          </div>
+        )}
         <div className="work-bottom">
           <Link href={projectPath(project, lang)} data-project-origin="tech" aria-haspopup="dialog" scroll={false}>
             {demo ? ko ? "상세 및 체험" : "Details and demo" : ko ? "프로젝트 상세" : "Project details"} <ArrowRight />

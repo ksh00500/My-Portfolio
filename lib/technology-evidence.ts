@@ -56,7 +56,7 @@ export function resolveTechnologyContexts(
     const key = JSON.stringify([row.technology_id, kind, source.id, row.evidence_kind]);
     if (!title || seen.has(key)) continue;
     seen.add(key);
-    result.push({ id: row.id, technologyId: row.technology_id, sourceKind: kind, canonicalKey, family, title, note: row.evidence_note.trim(), evidenceKind: row.evidence_kind });
+    result.push({ id: row.id, technologyId: row.technology_id, sourceKind: kind, sourceId: String(source.id), canonicalKey, family, title, note: row.evidence_note.trim(), evidenceKind: row.evidence_kind });
   }
   return result.sort((a,b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
 }

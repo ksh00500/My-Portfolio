@@ -24,6 +24,8 @@ Open `http://127.0.0.1:3100/ko` or `/en`. This **explicit preview command** crea
 
 The local preview starts with 19 projects and 27 skills from the repository fixture. For comparison examples, `scripts/preview-projects.mjs` supplies 41 recorded links across 17 projects and 22 skills from the public November 10, 2026 snapshot. It uses the fixture's slugs and names, adds English titles and summarizes contributions for 11 projects. The nine original links in the historical seed are unchanged. The preview covers a subset of the historical public data and does not reflect the current live database.
 
+The preview also uses a small public selection in `scripts/preview-history.mjs` from the same November snapshot. It adds six skills, eight paraphrased evidence notes and four explicit project–experience pairs. The local preview now has 33 skills. Set `PORTFOLIO_PREVIEW=1` when running the read-only smoke check against this disposable database. The historical seed remains unchanged.
+
 For a production-build preview, run `npm run build` followed by `npm run preview:production`. This runs the standalone server with the same temporary fixture. These preview commands are never called by Docker, `npm start`, or production startup.
 
 ## Presentation and content
@@ -36,6 +38,7 @@ For a production-build preview, run `npm run build` followed by `npm run preview
 - In-app project links open a dialog over the list. Closing restores focus and scroll position. Direct links open the standalone page. Link copying uses only the origin, language and encoded slug. Search and selection stay in memory until a full reload.
 - The skill mind map connects the profile to projects and their explicitly recorded technologies. Each project illustration links to its case study. Selecting a skill redraws the branches around that skill, showing each project's usage note and other recorded technologies. Escape returns to the overview. Small screens use a vertical tree. Search also matches project names in Korean and English. Projects without skill records are shown separately when searched by name.
 - Compare appears when at least two distinct public projects share a skill. Select a skill and, when available, change either project. The center shows other skills recorded for both projects. Select one to compare the same pair by that skill. Skills listed under each project open that skill's map. The preview includes 11 skills with two or more projects. Counts and choices on the site follow the public relations it receives.
+- Select any section count or Search portfolio at `/ko#tech` to browse all public entries. `/ko?view=directory#tech` opens the index directly. The index includes projects and skills without links, work, education, awards, credentials and activities. A shared experience ID groups records from multiple tables. Only confirmed attendance and acquired credentials qualify. The search matches names, roles, categories and titles one recorded link away. Switching views keeps choices in the current document only. On mobile, open one entry at a time and use Back or Escape to return.
 - By project (`/ko#tech`) shows one project's contributions and the skills recorded for it. Select a skill to list other projects using it. In the preview, SENRO opens on React with three other projects. The count next to React excludes SENRO. A skill used by only one project shows a short explanation and a link to its map.
 - Use the project menu or arrows to change the featured project. Its skills are shown in groups of seven and the related projects in groups of three. Choose a skill beside another project to follow that connection. Back restores the previous project, skill, group of matches and keyboard focus. The tab keeps up to 12 of these steps. Choosing a project or skill directly starts a new trail.
 - Select a project name in the list or the project details link to open the case study. The Demo label identifies interactive examples. Postit Meeting has a vote, SetStop has a three-second timer and MUNGSIL has a checklist. Each appears in the corresponding detail dialog and on its full page. Choices stay on the screen, reset on leaving and never call the original services.
@@ -127,7 +130,7 @@ The admin uses server-side entity allowlists with writable columns discovered fr
 ```bash
 npm run check:static      # source schema contract / dangerous compose pattern / source baseline
 npm run check:content     # retired copy, custom copy, locale fallback regression checks
-npm run check:evidence    # evidence privacy, event deduplication, FK/check/unique constraints
+npm run check:directory   # public index, search, source filtering, direct links and preview totals\nnpm run check:evidence    # evidence privacy, event deduplication, FK/check/unique constraints
 npm run check:snapshot    # public backup export and fail-closed preflight
 npm run data:check        # checks historical imported JSON, not the production database
 npm run typecheck         # TypeScript check (requires installed packages)
