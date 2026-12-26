@@ -1,24 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { ProjectArtwork } from "./ProjectArtwork";
+import { ProjectLink } from "./SkillProject";
+import { ProjectMindMap } from "./ProjectMindMap";
 import { useId, useMemo, useRef } from "react";
 import { SkillBead } from "./SkillBead";
-import { ArrowRight } from "@/components/ArrowRight";
 import { useTabState } from "@/components/PortfolioNavState";
 import { TechBubbleMap } from "@/components/TechBubbleMap";
 import { TechEvidencePanel } from "@/components/TechEvidencePanel";
 import { buildTechAtlas, skillExamples, skillRows } from "@/lib/tech-atlas";
 import { technologyContextCounts } from "@/lib/technology-evidence";
 import { categoryLabel, projectName, statusLabel } from "@/lib/presentation";
-import { projectSummary } from "@/lib/types";
 import type { Locale, Technology, Relation, Project, TechnologyContext } from "@/lib/types";
 
 type Selection = { kind: "tech"; id: string; projectId?: string } | { kind: "project"; id: string } | null;
 const EMPTY_CONTEXTS: TechnologyContext[] = [];
 const VIEWS = {
-  quick: ["주요 기술", "Highlights"],
-  map: ["사용 빈도 지도", "Usage map"],
+  mind: ["마인드맵", "Mind map"],
+  quick: ["주판", "Abacus"],
+  map: ["사용 빈도", "Usage"],
   list: ["전체 목록", "All skills"],
 } as const;
 const STATUSES = {
@@ -28,46 +28,15 @@ const STATUSES = {
   unknown: ["상태 미등록", "Not recorded"],
 } as const;
 
-// The covers illustrate the projects. Only explicit public records supply the skill links.
-const covers = new Map([
-  ["postit-meeting", "postit"], ["nrc-ddss", "database"], ["mungsil", "cloud"],
-  ["ysu-cloud-mlops", "layers"], ["murim-roguelike", "mountain"], ["skillmcp", "connections"],
-]);
-
-function ProjectLink({ project, lang, note }: {
-  project: Project;
-  lang: Locale;
-  note?: string | null;
-}) {
-  const cover = covers.get(project.slug);
-  const summary = projectSummary(project, lang);
-  return (
-    <div className="skill-project">
-      <Link
-        className="skill-case"
-        href={`/${lang}/projects/${encodeURIComponent(project.slug)}`}
-        data-project-origin="tech"
-        aria-haspopup="dialog"
-        scroll={false}
-      >
-        <span className="skill-cover" aria-hidden="true" data-cover={cover}>
-          {!cover && <ProjectArtwork slug={project.slug} />}
-        </span>
-        <span className="skill-case-name">{projectName(project, lang)}<ArrowRight /></span>
-      </Link>
-      {note && <p className="skill-note">{note}</p>}
-      {summary && note !== summary && <p>{summary}</p>}
-    </div>
-  );
-}
-
 export function TechAtlas({
+  name,
   techs,
   relations,
   projects,
   lang,
   contexts = EMPTY_CONTEXTS,
 }: {
+  name: string;
   techs: Technology[];
   relations: Relation[];
   projects: Project[];
@@ -90,7 +59,8 @@ export function TechAtlas({
   );
 
   const [selection, setSelection] = useTabState<Selection>("tech-selection", null);
-  const [view, setView] = useTabState("tech-view", "quick");
+  const [view, setView] = useTabState("tech-view", "mind");
+  const mind = view === "mind";
   const [expanded, setExpanded] = useTabState("tech-expanded", false);
   const [filtersOpen, setFiltersOpen] = useTabState("tech-filters-open", false);
   const [query, setQuery] = useTabState("tech-query", "");
@@ -106,15 +76,28 @@ export function TechAtlas({
   const activeCategory = model.categories.includes(category) ? category : "all";
   const term = query.trim().toLowerCase();
   const filtered = !!term || proficiency !== "all" || activeCategory !== "all";
-  const matches = useMemo(
-    () => model.techs.filter((t) =>
-      (proficiency === "all" || (t.proficiency ?? "unknown") === proficiency) &&
-      (activeCategory === "all" || t.category === activeCategory) &&
-      [t.name, t.category, categoryLabel(t.category, "ko"), categoryLabel(t.category, "en")]
-        .some((value) => value.toLowerCase().includes(term)),
-    ),
+  const results = useMemo(
+    () => {
+      const projectHits = new Set(term ? model.projects.filter((project) =>
+        [project.name, project.name_en].some((name) => name?.toLowerCase().includes(term)),
+      ).map((project) => project.id) : []);
+      const direct = new Set(model.techs.filter((t) =>
+        [t.name, t.category, categoryLabel(t.category, "ko"), categoryLabel(t.category, "en")]
+          .some((value) => value.toLowerCase().includes(term)),
+      ).map((t) => t.id));
+      const matches = model.techs.filter((t) =>
+        (proficiency === "all" || (t.proficiency ?? "unknown") === proficiency) &&
+        (activeCategory === "all" || t.category === activeCategory) &&
+        (direct.has(t.id) || model.byTech.get(t.id)?.some((link) => projectHits.has(link.projectId))),
+      );
+      return { matches, direct, projectHits };
+    },
     [model, proficiency, activeCategory, term],
   );
+  const { matches } = results;
+  const unlinkedProjects = mind && proficiency === "all" && activeCategory === "all" && !selection
+    ? model.projects.filter((p) => results.projectHits.has(p.id) && !model.byProject.get(p.id)?.length)
+    : [];
   const ranked = [...matches].sort((a, b) => counts[b.id] - counts[a.id]);
   const linked = ranked.filter((t) => counts[t.id] > 0);
   const highlights = filtered || !linked.length ? ranked : linked;
@@ -212,13 +195,16 @@ export function TechAtlas({
   }
 
   return (
-    <div className="tech-atlas">
+    <div className="tech-atlas" data-view={view}>
       <div className="tech-browser">
         <div className="tech-toolbar">
           <div role="group" aria-label={ko ? "기술 보기 방식" : "Skill view"}>
             {Object.entries(VIEWS).map(([value, labels]) => (
-              <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>
-                {labels[locale]}
+              <button key={value} type="button" aria-pressed={view === value} onClick={() => {
+                if (value === "mind") setSelection(null);
+                setView(value);
+              }}>
+                <span>{labels[locale]}</span>
               </button>
             ))}
           </div>
@@ -247,7 +233,7 @@ export function TechAtlas({
             type="search"
             autoComplete="off"
             aria-label={ko ? "기술 찾기" : "Find a skill"}
-            placeholder={ko ? "기술명 또는 분야 검색" : "Search skills or categories"}
+            placeholder={ko ? "기술, 분야, 프로젝트 검색" : "Skill, category, or project"}
             value={query}
             onChange={(e) => { setQuery(e.target.value); setSelection(null); }}
           />
@@ -277,10 +263,12 @@ export function TechAtlas({
             <span role="status">
               {matches.length
                 ? ko ? `전체 ${model.techs.length}개 중 ${matches.length}개` : `${matches.length} of ${model.techs.length} skills`
+                : unlinkedProjects.length ? ko ? "프로젝트 검색 결과" : "Matching projects"
                 : ko ? "조건에 맞는 기술이 없습니다." : "No matching skills."}
             </span>
             <button type="button" onClick={() => {
               clearFilters();
+              if (mind) setSelection(null);
               setFiltersOpen(true);
               requestAnimationFrame(() => search.current?.focus());
             }}>
@@ -289,6 +277,34 @@ export function TechAtlas({
           </div>
         )}
         <div ref={choices} id={`${id}-choices`} role="group" aria-label={ko ? "기술 선택" : "Select skill"}>
+          {mind && matches.length > 0 && (
+            <ProjectMindMap
+              atlas={model}
+              name={name}
+              lang={lang}
+              matches={matches}
+              search={results}
+              filtered={filtered}
+              focus={selection?.kind === "tech" ? selectedTech : undefined}
+              contexts={selectedContexts}
+              onChoose={(tech, fromBranch) => {
+                if (fromBranch && filtered) clearFilters();
+                setSelection(tech ? { kind: "tech", id: tech.id } : null);
+              }}
+              onBrowse={() => { setView("list"); focusChoice(); }}
+            />
+          )}
+          {unlinkedProjects.length > 0 && (
+            <div className="mind-unlinked">
+              <p>{ko ? "아직 기술이 등록되지 않은 프로젝트" : "Projects with no linked skills yet"}</p>
+              {unlinkedProjects.map((project) => (
+                <Link key={project.id} href={`/${lang}/projects/${encodeURIComponent(project.slug)}`}
+                  data-project-origin="tech" aria-haspopup="dialog" scroll={false}>
+                  {projectName(project, lang)} ↗
+                </Link>
+              ))}
+            </div>
+          )}
           {view === "quick" && rows.length > 0 && (
             <div className="skill-instrument">
               {rows.map((row, i) => (
@@ -336,7 +352,7 @@ export function TechAtlas({
             );
           })}
         </div>
-        <div className="skill-actions">
+        <div className="skill-actions" hidden={mind}>
           {view === "quick" && ranked.length > preview.length && (
             <button
               type="button"
@@ -377,7 +393,7 @@ export function TechAtlas({
           )}
         </div>
       </div>
-      <aside
+      {!mind && <aside
         id={`${id}-detail`}
         className="tech-detail"
         aria-label={ko ? "프로젝트와 기술 이력" : "Projects and technology records"}
@@ -437,7 +453,7 @@ export function TechAtlas({
         <button type="button" className="tech-reselect" onClick={() => focusChoice()}>
           {ko ? "기술 다시 선택" : "Back to skills"}
         </button>
-      </aside>
+      </aside>}
 
       <dl className="tech-print">
         {model.categories.map((name) => (

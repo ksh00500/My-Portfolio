@@ -80,6 +80,17 @@ function SymbolMark({ symbol }: { symbol: string }) {
   }
 }
 
+export function SkillGlass({ tech }: { tech: Technology }) {
+  const symbol = symbolFor(tech.name, tech.category);
+  return (
+    <span className="skill-glass" data-symbol={symbol} aria-hidden="true">
+      <svg viewBox="0 0 48 48" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        <SymbolMark symbol={symbol} />
+      </svg>
+    </span>
+  );
+}
+
 export function SkillBead({ tech, count, lang, controls, active, related, featured, onChoose }: {
   tech: Technology;
   count: number;
@@ -90,7 +101,6 @@ export function SkillBead({ tech, count, lang, controls, active, related, featur
   related: boolean;
   onChoose: (tech: Technology) => void;
 }) {
-  const symbol = symbolFor(tech.name, tech.category);
   const countLabel = lang === "ko"
     ? count ? `프로젝트 ${count}개` : "연결 프로젝트 미등록"
     : count ? `${count} project${count === 1 ? "" : "s"}` : "No project links recorded";
@@ -107,11 +117,7 @@ export function SkillBead({ tech, count, lang, controls, active, related, featur
       className="skill-key"
       onClick={() => onChoose(tech)}
     >
-      <span className="skill-glass" data-symbol={symbol} aria-hidden="true">
-        <svg viewBox="0 0 48 48" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none">
-          <SymbolMark symbol={symbol} />
-        </svg>
-      </span>
+      <SkillGlass tech={tech} />
       <span className="skill-name">{tech.name}</span>
     </button>
   );

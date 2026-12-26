@@ -14,6 +14,7 @@ const { outputText } = ts.transpileModule(source, {
 });
 const {
   buildTechAtlas,
+  mindBranches,
   skillExamples,
   skillRows,
   techBubbleRadius,
@@ -138,6 +139,24 @@ assert.equal(skillExamples(multiple, "t2", second.active.id).active.id, "p2");
 assert.equal(skillExamples(multiple, "t:1", "private-project").note, "UI implementation");
 assert.equal(skillExamples(multiple, "t3", "p1").active, undefined);
 assert.equal(skillExamples(multiple, "t3").peers.size, 0);
+const branches = (atlas, matches = atlas.techs, focusId, search) =>
+  mindBranches(atlas, matches, focusId, search).map(({ project, note, skills }) =>
+    [project.id, note, skills.map((skill) => skill.id)]);
+assert.deepEqual(branches(graph), [["p1", undefined, ["t2", "t:1"]]]);
+assert.deepEqual(branches(graph, [technologies[1]]), [["p1", undefined, ["t2"]]]);
+assert.deepEqual(branches(multiple, multiple.techs, "t3"), []);
+assert.deepEqual(branches(multiple, [], "t:1"), []);
+const oneProject = { direct: new Set(), projectHits: new Set(["p2"]) };
+assert.deepEqual(branches(multiple, multiple.techs, undefined, oneProject),
+  [["p2", undefined, ["t2", "t:1"]]], "project searches must not leak into other branches");
+const varied = buildTechAtlas(technologies, projects, [
+  ...relations, { ...relations[0], project_id: "p2", usage_note: "Dashboard" },
+]);
+assert.deepEqual(branches(varied, [technologies[0]], "t:1"), [
+  ["p1", "UI implementation", ["t2"]], ["p2", "Dashboard", []],
+], "focus shows companions and notes separately for each public project");
+assert.deepEqual(branches(buildTechAtlas([], [], relations)), []);
+assert.deepEqual({ technologies, projects, relations }, snapshot);
 const radii = [0, 1, 2, 5, 10].map((count) => techBubbleRadius(count, 10));
 for (let count = 0; count <= 10; count++) {
   const previousRadius = Math.sqrt(
@@ -209,5 +228,5 @@ for (const width of [480, 760, 900])
     }
   }
 console.log(
-  "Atlas checks passed: skill rails, project switching, linked notes, deduplicated counts, isolated nodes, area scaling, deterministic packing, no label overlap, immutable inputs.",
+  "Atlas checks passed: mind map, project searches, per-project companions, skill rails, linked notes, deduplicated counts, area scaling, deterministic packing, immutable inputs.",
 );

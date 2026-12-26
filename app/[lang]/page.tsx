@@ -183,12 +183,13 @@ export default async function Home({
               {heading(
                 "tech.description",
                 ko
-                  ? "기술을 고르면 사용한 프로젝트와 함께 쓴 기술이 보입니다."
-                  : "Choose a skill to see where I used it and what I used alongside it.",
+                  ? "프로젝트를 열어 작업 내용을 보거나, 기술을 골라 어디에 썼는지 살펴보세요."
+                  : "Open a project for details, or choose a skill to see every project that uses it.",
               )}
             </p>
           </div>
           <TechAtlas
+            name={name}
             techs={d.technologies}
             relations={d.projectTechnologies}
             projects={d.projects}

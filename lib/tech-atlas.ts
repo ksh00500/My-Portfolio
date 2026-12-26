@@ -272,3 +272,30 @@ export function skillExamples(
   if (technologyId) peers.delete(technologyId);
   return { options, index, active, peers, note: active && byId.get(active.id)?.note };
 }
+
+/** The overview shows matching edges. A focused skill shows all its projects
+ * and the other recorded skills of each individual project, never a union. */
+export function mindBranches(
+  atlas: ReturnType<typeof buildTechAtlas>,
+  matches: readonly Technology[],
+  focusId?: string,
+  search?: { direct: Set<string>; projectHits: Set<string> },
+) {
+  const matching = new Set(matches.map((tech) => tech.id));
+  if (focusId && !matching.has(focusId)) return [];
+  return atlas.projects.flatMap((project) => {
+    const links = atlas.byProject.get(project.id) ?? [];
+    const active = links.find((link) => link.technologyId === focusId);
+    if (focusId && !active) return [];
+    const ids = new Set(links.map((link) => link.technologyId));
+    const skills = atlas.techs.filter((t) => {
+      if (!ids.has(t.id)) return false;
+      if (focusId) return t.id !== focusId;
+      // Searching a project name should not pull in other projects sharing a skill.
+      return matching.has(t.id) &&
+        (!search || search.direct.has(t.id) || search.projectHits.has(project.id));
+    });
+    if (!active && !skills.length) return [];
+    return [{ project, skills, note: active?.note }];
+  });
+}
