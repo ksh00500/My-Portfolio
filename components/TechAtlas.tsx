@@ -18,7 +18,7 @@ import type { Locale, Technology, Relation, Project, TechnologyContext } from "@
 type Selection = { kind: "tech"; id: string; projectId?: string } | { kind: "project"; id: string } | null;
 const EMPTY_CONTEXTS: TechnologyContext[] = [];
 const VIEWS = {
-  orbit: ["궤도와 노선", "Orbit & routes"],
+  orbit: ["프로젝트별", "By project"],
   mind: ["마인드맵", "Mind map"],
   compare: ["프로젝트 비교", "Compare"],
   quick: ["주판", "Abacus"],
@@ -243,9 +243,7 @@ export function TechAtlas({
     );
   }
 
-  const guide = introduction || (orbit && (ko
-    ? "유리알을 눌러 기술을 고르고, 노선 위의 프로젝트를 열어 보세요."
-    : "Pick a skill in orbit, then open a project along its route.")) || (comparison
+  const guide = introduction || (orbit ? "" : comparison
     ? ko ? "기술을 따라 프로젝트를 탐색하고, 같은 기술로 무엇을 만들었는지 비교해 보세요."
       : "Explore the projects behind each skill and compare what I built with it."
     : ko ? "프로젝트를 열어 작업 내용을 보거나, 기술을 골라 어디에 썼는지 살펴보세요."
@@ -253,10 +251,10 @@ export function TechAtlas({
   const header = (
     <div className="section-heading">
       <div>
-        <span className="eyebrow">04 / TECHNICAL SKILLS</span>
+        {!orbit && <span className="eyebrow">04 / TECHNICAL SKILLS</span>}
         <h2 id="skills-title">{title}</h2>
       </div>
-      <p>{guide}</p>
+      {guide && <p>{guide}</p>}
     </div>
   );
   if (!model.techs.length) return <>{header}<p className="tech-hint">
@@ -282,16 +280,17 @@ export function TechAtlas({
                 <span>{labels[locale]}</span>
                 <span className="view-short" aria-hidden="true">{({
                   mind: ko ? "마인드맵" : "Map", compare: ko ? "비교" : "Compare",
-                  orbit: ko ? "궤도와 노선" : "Orbit",
+                  orbit: ko ? "프로젝트별" : "Projects",
                   quick: ko ? "주판" : "Beads", map: ko ? "빈도" : "Use", list: ko ? "목록" : "List",
                 }[value])}</span>
               </button>
             ))}
             <label className="view-picker" data-active={secondary || undefined}>
+              {orbit && <span className="more-label" aria-hidden="true">{ko ? "더보기" : "More"}</span>}
               <svg width="22" height="16" viewBox="0 0 22 16" fill="currentColor" aria-hidden="true">
                 <circle cx="3" cy="8" r="2"/><circle cx="11" cy="8" r="2"/><circle cx="19" cy="8" r="2"/>
               </svg>
-              <select aria-label={ko ? "다른 보기" : "Other views"} value={secondary ? view : ""}
+              <select aria-label={orbit ? ko ? "더보기" : "More" : ko ? "다른 보기" : "Other views"} value={secondary ? view : ""}
                 onChange={(e) => setView(e.target.value)}>
                 <option value="" disabled>{ko ? "다른 보기" : "Other views"}</option>
                 {SECONDARY.map((key) => <option key={key} value={key}>{VIEWS[key][locale]}</option>)}
@@ -370,7 +369,7 @@ export function TechAtlas({
         {secondary && <span className="chosen-view">{VIEWS[view as keyof typeof VIEWS][locale]}</span>}
         <div ref={choices} id={`${id}-choices`} role="group" aria-label={ko ? "기술 선택" : "Select skill"}>
           {orbit && <ProjectOrbit data={orbit} choose={selectOrbit} choice={orbitChoice}
-            lang={lang} onCompare={showComparison} onMap={revealOnMap} />}
+            lang={lang} onMap={revealOnMap} />}
           {comparing && comparison && (
             <ProjectComparison
               data={comparison}

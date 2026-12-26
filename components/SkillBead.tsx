@@ -86,13 +86,20 @@ function SymbolMark({ symbol }: { symbol: string }) {
   }
 }
 
+export function SkillIcon({ tech }: { tech: Technology }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" strokeWidth="3.6"
+      strokeLinecap="round" strokeLinejoin="round" fill="none" width="20" height="20">
+      <SymbolMark symbol={symbolFor(tech.name, tech.category)} />
+    </svg>
+  );
+}
+
 export function SkillGlass({ tech }: { tech: Technology }) {
   const symbol = symbolFor(tech.name, tech.category);
   return (
     <span className="skill-glass" data-symbol={symbol} aria-hidden="true">
-      <svg viewBox="0 0 48 48" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <SymbolMark symbol={symbol} />
-      </svg>
+      <SkillIcon tech={tech} />
     </span>
   );
 }
