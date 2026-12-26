@@ -1,27 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { projectName } from "@/lib/presentation";
-import type { buildTechAtlas } from "@/lib/tech-atlas";
-import { projectSummary, type Locale, type Project, type Technology } from "@/lib/types";
-import { ArrowRight } from "./ArrowRight";
-import { useTabState } from "./PortfolioNavState";
-import { projectRole } from "./ProjectCard";
-import { ProjectCover } from "./SkillProject";
-import { SkillGlass } from "./SkillBead";
-
-// Each interaction is local illustrative content. These examples do not call a
-// project API or add records to the portfolio, and disappear with their project.
-const examples = [
-  { slug: "postit-meeting", label: ["회의 투표", "Voting"], Example: Voting },
-  { slug: "setstop", label: ["타이머", "Timer"], Example: Stopwatch },
-  { slug: "mungsil", label: ["할 일", "Tasks"], Example: Checklist },
-];
-
-export function hasExample(project: Project) {
-  return examples.some((item) => item.slug === project.slug);
-}
+import type { Locale } from "@/lib/types";
+import { projectExamples } from "@/lib/project-examples";
 
 const ideas = [
   ["검색 개선", "Better search"],
@@ -60,7 +41,7 @@ function Voting({ lang }: { lang: Locale }) {
   const locale = ko ? 0 : 1;
   return (
     <div className="vote-example">
-      <h4>{ko ? "어떤 기능을 먼저 만들까요?" : "What should we build first?"}</h4>
+      <h3>{ko ? "어떤 기능을 먼저 만들까요?" : "What should we build first?"}</h3>
       <div className="vote-notes">
         {ideas.map((labels, i) => (
           <button type="button" key={i} aria-pressed={vote === i} aria-label={labels[locale]}
@@ -106,7 +87,7 @@ function Stopwatch({ lang }: { lang: Locale }) {
   const error = Math.abs((elapsed ?? 0) - target);
   return (
     <div className="watch-example">
-      <h4>{ko ? "3초에 멈춰 보세요." : "Stop at 3 seconds."}</h4>
+      <h3>{ko ? "3초에 멈춰 보세요." : "Stop at 3 seconds."}</h3>
       <div className="watch-face" aria-hidden="true">
         <svg viewBox="0 0 280 280" fill="none">
           <circle cx="140" cy="140" r="127" stroke="#ffdeab55" strokeWidth="2" />
@@ -141,7 +122,7 @@ function Checklist({ lang }: { lang: Locale }) {
   return (
     <div className="todo-example">
       <div className="todo-page">
-        <h4>{ko ? "오늘의 할 일" : "Today’s tasks"} <span>{done} / {tasks.length}</span></h4>
+        <h3>{ko ? "오늘의 할 일" : "Today’s tasks"} <span>{done} / {tasks.length}</span></h3>
         <progress max={tasks.length} value={done} aria-label={ko ? "할 일 진행률" : "Task progress"} />
         {tasks.map((item, i) => (
           <label key={i}>
@@ -158,55 +139,16 @@ function Checklist({ lang }: { lang: Locale }) {
   );
 }
 
-export function ProjectLab({ lang, projects, atlas, onMap }: {
-  lang: Locale;
-  projects: Project[];
-  atlas: ReturnType<typeof buildTechAtlas>;
-  onMap: (t: Technology) => void;
-}) {
-  const ko = lang === "ko";
-  const [choice, select] = useTabState("feature-example", "");
-  const items = examples.flatMap((example) => {
-    const project = projects.find((p) => p.slug === example.slug);
-    return project ? [{ ...example, project }] : [];
-  });
-  const current = items.find((item) => item.slug === choice) ?? items[0];
-  if (!current) return null;
-  const { project, Example } = current;
-  const ids = new Set(atlas.byProject.get(project.id)?.map((link) => link.technologyId));
-  const skills = atlas.techs.filter((t) => ids.has(t.id));
-  const body = (lang === "en" && project.key_contributions_en) || project.key_contributions || projectSummary(project, lang);
+const examples = { vote: Voting, timer: Stopwatch, tasks: Checklist };
+
+export function ProjectLab({ lang, slug }: { lang: Locale; slug: string }) {
+  const kind = projectExamples.get(slug);
+  if (!kind) return null;
+  const Example = examples[kind];
   return (
-    <div className="feature-lab" data-project={current.slug}>
-      <div className="lab-tabs" role="group" aria-label={ko ? "체험할 기능" : "Feature to try"}>
-        {items.map((item) => (
-          <button type="button" key={item.slug} aria-pressed={item.slug === current.slug} onClick={() => select(item.slug)}>
-            <ProjectCover project={item.project} />
-            {item.label[ko ? 0 : 1]}
-          </button>
-        ))}
-      </div>
-      <div className="lab-copy">
-        <h3>{projectName(project, lang)}</h3>
-        <strong>{projectRole(project, lang)}</strong>
-        {body && <p>{body}</p>}
-        <div className="lab-skills">
-          {skills.map((t) => (
-            <button type="button" key={t.id} onClick={() => onMap(t)}
-              aria-label={ko ? `${t.name} 지도 보기` : `Explore ${t.name} on the map`}>
-              <SkillGlass tech={t} />{t.name}
-            </button>
-          ))}
-        </div>
-        <Link href={`/${lang}/projects/${encodeURIComponent(project.slug)}`} data-project-origin="tech"
-          aria-haspopup="dialog" scroll={false}>
-          {ko ? "프로젝트 상세" : "Project details"} <ArrowRight />
-        </Link>
-      </div>
-      <div className="lab-scene">
-        <Example lang={lang} />
-        <small>{ko ? "체험용 예시 · 이 화면에서만 동작합니다." : "Interactive example · Changes stay on this screen."}</small>
-      </div>
+    <div className="lab-scene" role="group" aria-label={lang === "ko" ? "직접 체험" : "Interactive example"}>
+      <Example key={slug} lang={lang} />
+      <small>{lang === "ko" ? "체험용 예시 · 이 화면에서만 동작합니다." : "Interactive example · Changes stay on this screen."}</small>
     </div>
   );
 }

@@ -1,81 +1,94 @@
+/* Only the three matching case studies mount a local example. The same
+   header is used in the full page and in the intercepted detail dialog. */
+@media print {
+  .lab-scene, .lab-skills .skill-glass { display: none; }
+  .lab-skills { display: flex; gap: 1em; padding: 0; list-style: none; }
+}
 @media screen {
-  #tech:has([data-view="lab"]) {
-    background: radial-gradient(ellipse at 84% 67%, #254136, transparent 63%), #0f2929;
+  .project-preview:has([data-example]) { width: min(1110px, 94%); }
+  .case-hero[data-example] {
+    color: #f1faf7;
+    color-scheme: dark;
+    background: radial-gradient(ellipse at 83% 64%, #23493c, transparent 67%), #0d2729;
+    padding-bottom: clamp(40px, 5vw, 86px);
   }
-  #tech:has([data-view="lab"]) :is(.section-heading p,.eyebrow) { color: #b7d7cc; }
-  .tech-atlas[data-view="lab"] { --tech-muted: #c5ddd6; --tech-line: #afd1be42; }
-  .feature-lab {
+  .project-preview .case-hero[data-example] { padding: clamp(24px, 3.5vw, 50px) 5%; }
+  .project-preview:has([data-example]) .case-paper { padding: 26px 5% 5%; }
+  .case-hero[data-example] > .wrap {
     display: grid;
+    grid-template-columns: minmax(0, 40fr) minmax(0, 54fr);
+    gap: 6%;
     align-items: center;
-    grid-template-columns: minmax(0, 39fr) minmax(0, 55fr);
-    grid-template-rows: auto 1fr;
-    gap: clamp(21px, 2.8cqi, 44px) 6%;
-    margin-top: clamp(32px, 4.45cqi, 77px);
+    container: example / inline-size;
   }
-  .lab-tabs { display: flex; gap: clamp(14px, 2.1cqi, 34px); align-self: end; }
-  .lab-tabs button {
-    display: flex;
+  .lab-intro .breadcrumb {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    color: var(--tech-muted);
-    font-size: clamp(15px, 1.31cqi, 21px);
-    font-weight: 540;
-    border-bottom: 2px solid transparent;
-    padding-block: 5px 11px;
+    min-height: 44px;
+    color: #a6e4cf;
+    margin-bottom: 15px;
   }
-  .lab-tabs .skill-cover {
-    width: clamp(32px, 3.35cqi, 52px);
-    border-radius: 50%;
-    aspect-ratio: 1;
-    flex: none;
+  .lab-intro .case-labels { gap: 10px; }
+  .case-hero .lab-intro .case-labels span {
+    padding: 0;
+    border: 0;
+    color: #9debd1;
+    background: none;
+    font-size: clamp(14px, 1.45cqi, 18px);
+    font-weight: 550;
   }
-  .lab-tabs button[aria-pressed="true"] { color: #ffdf94; border-color: currentColor; }
-  .lab-tabs button:hover { color: white; }
-  .lab-copy { align-self: start; }
-  .lab-copy h3 {
-    font-weight: 660;
-    font-size: clamp(35px, 4.05cqi, 62px);
-    letter-spacing: -.045em;
-    text-wrap: balance;
-    line-height: 1.12;
-    margin-bottom: 10px;
+  .lab-intro .case-labels span + span::before { content: "·"; margin-right: 10px; }
+  .lab-intro .case-name { margin: 10px 0 14px; }
+  .lab-intro .case-name :is(h1, #preview-title) {
+    font-weight: 670;
+    font-size: clamp(32px, 4.9cqi, 70px);
+    line-height: 1.1;
+    letter-spacing: -.048em;
   }
-  .lab-copy > strong { color: #9aebd2; font-weight: 580; font-size: clamp(16px, 1.4cqi, 21px); }
-  .lab-copy p {
-    font-size: clamp(16px, 1.5cqi, 22px);
+  .case-hero .lab-intro > p {
+    font-size: clamp(16px, 1.68cqi, 22px);
     color: #e6f1eb;
-    margin-top: clamp(12px, 1.55cqi, 25px);
+    line-height: 1.65;
     letter-spacing: -.02em;
-    line-height: 1.67;
-    text-wrap: pretty;
   }
   .lab-skills {
-    --bead: clamp(27px, 2.5cqi, 38px);
+    --bead: clamp(27px, 2.6cqi, 37px);
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 4px clamp(14px, 1.55cqi, 25px);
-    border-top: 1px solid var(--tech-line);
-    padding-top: 15px;
-    margin-top: 24px;
+    gap: 12px 20px;
+    list-style: none;
+    border-top: 1px solid #afd1be42;
+    padding: 20px 0 0;
+    margin: 23px 0 0;
   }
-  .lab-skills button, .lab-copy > a {
+  .lab-skills li {
     display: inline-flex;
-    gap: 8px;
     align-items: center;
-    color: #f2f7f5;
-    font-size: clamp(14px, 1.25cqi, 19px);
+    gap: 8px;
+    font-size: clamp(14px, 1.35cqi, 19px);
     font-weight: 550;
+    line-height: 1.22;
   }
   .lab-skills .skill-glass { flex: none; }
-  .lab-skills button:hover, .lab-copy > a:hover { color: var(--gold); }
-  .lab-copy > a { color: #9be3cc; margin-top: 21px; min-height: 44px; }
-  .lab-copy .nav-arrow { transform: rotate(-45deg); }
   .lab-scene {
-    grid-area: 1/2/3/3;
-    align-self: center;
     text-align: center;
     container: lab / inline-size;
+  }
+  .lab-scene button {
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+  .lab-scene button:focus-visible { outline: 3px solid #ffe794; outline-offset: 5px; }
+  .case-hero .lab-scene p { margin: 0; color: inherit; }
+  @media (max-width: 880px) {
+    .case-hero[data-example] > .wrap { grid-template-columns: 100%; gap: 24px; }
+    .case-hero[data-example] .lab-intro .case-name :is(h1, #preview-title) { font-size: clamp(30px, 8.4cqi, 49px); }
+    .lab-intro .case-name { margin-block: 5px 9px; }
+    .lab-skills { padding-top: 14px; margin-top: 16px; gap: 10px 16px; }
+    .lab-scene { width: min(100%, 600px); justify-self: center; }
   }
   .lab-scene small {
     display: block;
@@ -96,8 +109,8 @@
     border-radius: clamp(16px, 3cqi, 27px);
     padding: clamp(25px, 5.3cqi, 50px) 4%;
   }
-  .lab-scene h4 { font-size: clamp(21px, 4.33cqi, 39px); font-weight: 680; line-height: 1.22; letter-spacing: -.035em; }
-  .lab-scene p { font-size: clamp(14px, 2.7cqi, 21px); font-weight: 530; line-height: 1.45; text-wrap: balance; }
+  .lab-scene h3 { font-size: clamp(21px, 4.33cqi, 39px); font-weight: 680; line-height: 1.22; letter-spacing: -.035em; }
+  .case-hero .lab-scene p { font-size: clamp(14px, 2.7cqi, 21px); font-weight: 530; line-height: 1.45; text-wrap: balance; }
   .vote-example {
     color: #362c25;
     background:
@@ -169,7 +182,7 @@
     box-shadow: 0 3px 6px #523f1b33;
   }
   .vote-notes button[aria-pressed="true"] span { background: #10624d; color: #fff; box-shadow: 0 0 0 3px #fff; }
-  .vote-notes button:focus-visible { outline-color: #084d4c; }
+  .lab-scene .vote-notes button:focus-visible { outline-color: #084d4c; }
   .vote-notes button[aria-pressed="true"] { transform: rotate(-1deg) translateY(-7%); box-shadow: 0 0 0 3px #155046, 3px 16px 20px #80512b4a; }
   .lab-scene .watch-example {
     background:
@@ -241,29 +254,17 @@
     border-radius: 18px;
     box-shadow: 3px 8px #d1e1fa, 0 15px 33px #20396f70;
   }
-  .todo-page h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .todo-page h4 span { font-size: .7em; flex: none; color: #3a64a3; }
+  .todo-page h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .todo-page h3 span { font-size: .7em; flex: none; color: #3a64a3; }
   .todo-page progress { width: 100%; accent-color: #4374db; margin-block: 13px 5px; height: 13px; }
   .todo-page label { display: flex; align-items: center; min-height: 47px; gap: 12px; cursor: pointer; font-weight: 560; }
   .todo-page input[type="checkbox"] { min-height: 22px; width: 22px; height: 22px; flex: none; accent-color: #3667b3; cursor: pointer; color-scheme: light; }
   .todo-page input:checked + span { text-decoration: line-through; color: #5c739a; }
   .todo-page input:focus-visible { outline-color: #295191; }
   .todo-example p { padding: 5px 14px; background: #223579bc; border-radius: 15px; }
-  @container tech-browser (max-width: 885px) {
-    .feature-lab { display: flex; align-items: stretch; flex-direction: column; margin-top: 18px; gap: 20px; }
-    .lab-tabs { align-self: auto; gap: clamp(10px, 4cqi, 26px); }
-    .lab-tabs button { font-size: clamp(13px, 3.7cqi, 17px); gap: 5px; }
-    .lab-tabs .skill-cover { width: clamp(25px, 8.3cqi, 40px); }
-    .lab-scene { order: 1; width: min(100%, 620px); align-self: center; }
-    .lab-copy { order: 2; width: 100%; }
-    .lab-copy h3 { font-size: clamp(30px, 8cqi, 42px); margin-bottom: 6px; }
-    .lab-copy p { margin-top: 9px; }
-    .lab-skills { margin-top: 14px; padding-top: 10px; }
-    .lab-copy > a { margin-top: 8px; }
-  }
   @container lab (max-width: 465px) {
     .lab-scene > div { padding-inline: 3%; min-height: 258px; }
-    .lab-scene h4 { font-size: clamp(18px, 5.2cqi, 23px); }
+    .lab-scene h3 { font-size: clamp(18px, 5.2cqi, 23px); }
     .lab-scene small { margin-top: 9px; font-size: 12px; }
     .vote-notes { gap: 3%; padding-block: 10px 13px; }
     .vote-notes button { width: 29%; aspect-ratio: .77; }

@@ -9,19 +9,22 @@ import { fileURLToPath } from "node:url";
 import { createPreviewData } from "./preview-data.mjs";
 
 const require = createRequire(import.meta.url);
+const dbPort = Number(process.env.PREVIEW_DB_PORT || 55439);
+if (!Number.isInteger(dbPort) || dbPort < 1024 || dbPort > 65535)
+  throw new Error("Set PREVIEW_DB_PORT to an integer between 1024 and 65535.");
 const database = await PGlite.create();
 await createPreviewData(database);
 const server = new PGLiteSocketServer({
   db: database,
   host: "127.0.0.1",
-  port: 55439,
+  port: dbPort,
   maxConnections: 20,
 });
 await server.start();
 const port = process.env.PREVIEW_PORT || "3100";
 const env = {
   ...process.env,
-  DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:55439/postgres",
+  DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres`,
   PORTFOLIO_PREVIEW: "1",
   NEXT_TELEMETRY_DISABLED: "1",
   ADMIN_PASSWORD: randomBytes(24).toString("hex"),

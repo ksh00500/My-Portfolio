@@ -221,13 +221,24 @@ assert.equal(skillRoute(graph), null);
 assert.equal(projectOrbit(graph, "private-project", "private-tech").project.id, "p1");
 assert.equal(projectOrbit(graph).others.length, 0);
 assert.equal(projectOrbit(multiple, "p2", "t:1").note, "Dashboard");
-assert.deepEqual(projectOrbit(demo).others.map((p) => p.slug), ["postit-meeting"]);
+const opening = projectOrbit(demo);
+assert.equal(opening.project.slug, "senro");
+assert.equal(opening.skill.name, "React");
+assert.equal(opening.route.skill, opening.skill);
+assert.deepEqual(opening.others.map((p) => p.slug), ["skillmcp", "setstop", "florence"]);
+assert.equal(projectOrbit(demo, opening.project.id, initial.skill.id).others[0].slug, "postit-meeting");
 assert.equal(projectOrbit(demo).options.length, 17);
 const graphBefore = structuredClone(demo);
 for (const edge of demo.links) {
   const orbit = projectOrbit(demo, edge.projectId, edge.technologyId);
   assert.equal(orbit.project.id, edge.projectId);
   assert.equal(orbit.skill.id, edge.technologyId);
+  if (orbit.others.length) {
+    assert.equal(orbit.route.skill, orbit.skill);
+    assert(orbit.route.stops.some((stop) => stop.project.id === edge.projectId));
+  } else {
+    assert.equal(orbit.route, null, "a solo skill cannot borrow a shared line");
+  }
   assert.deepEqual(orbit.others.map((p) => p.id).sort(),
     demo.links.filter((r) => r.technologyId === edge.technologyId && r.projectId !== edge.projectId)
       .map((r) => r.projectId).sort());
@@ -238,6 +249,9 @@ assert.equal(route.lines.length, 11);
 assert.equal(route.stops.find((s) => s.project.slug === "senro").transfer.next.slug, "postit-meeting");
 for (const line of route.lines) {
   const { skill, stops } = skillRoute(demo, line.id);
+  const switched = projectOrbit(demo, undefined, line.id);
+  assert.equal(switched.project.id, stops[0].project.id);
+  assert.equal(switched.skill.id, line.id);
   assert.equal(skill.id, line.id);
   const ids = stops.map((s) => s.project.id);
   assert.deepEqual([...ids].sort(), demo.byTech.get(line.id).map((r) => r.projectId).sort());
@@ -245,6 +259,10 @@ for (const line of route.lines) {
     if (!transfer) continue;
     assert.ok(!ids.includes(transfer.next.id), "a transfer must lead outside the current line");
     ids.push(transfer.next.id);
+    const connected = projectOrbit(demo, project.id, transfer.via.id);
+    assert.equal(connected.project, project, "keep the transfer station in the center");
+    assert.equal(connected.skill, transfer.via);
+    assert(connected.route.stops.some((s) => s.project === transfer.next));
     for (const stop of [project, transfer.next]) {
       assert.ok(demo.byProject.get(stop.id).some((r) => r.technologyId === transfer.via.id));
     }

@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { projectRole } from "@/components/ProjectCard";
+import { projectExamples } from "@/lib/project-examples";
+import { ProjectLab } from "@/components/ProjectLab";
+import { SkillGlass } from "@/components/SkillBead";
 import { ProjectArtwork } from "@/components/ProjectArtwork";
 import { CopyProjectLink } from "@/components/Contact";
 import { metricLabel, projectMetrics } from "@/lib/metric-label";
@@ -26,6 +29,7 @@ export async function ProjectDetail({
   const ko = lang === "ko";
   const { project: p, data: d } = await getProjectBySlug(slug);
   if (!p) notFound();
+  const example = projectExamples.has(p.slug);
   const related = projectTechnologies(d, p.id);
   const metrics = projectMetrics(d.projectMetrics, p.id);
   const assetIds = new Set(
@@ -49,29 +53,40 @@ export async function ProjectDetail({
     lang === "en" && p.lessons_learned_en
       ? p.lessons_learned_en
       : p.lessons_learned;
+  const intro = <>
+    {!modal && (
+      <Link href={`/${lang}/projects`} className="breadcrumb">
+        ← {ko ? "전체 프로젝트" : "All projects"}
+      </Link>
+    )}
+    <div className="case-labels">
+      <span>{categoryLabel(p.project_type, lang)}</span>
+      <span>{statusLabel(p.status, lang)}</span>
+      {p.is_featured && <span>{ko ? "대표 프로젝트" : "Featured"}</span>}
+    </div>
+    <div className="case-name">
+      {!example && <ProjectArtwork slug={p.slug} />}
+      {modal ? (
+        <h2 id="preview-title">{projectName(p, lang)}</h2>
+      ) : (
+        <h1>{projectName(p, lang)}</h1>
+      )}
+    </div>
+    {projectSummary(p, lang) && <p>{projectSummary(p, lang)}</p>}
+    {example && related.length > 0 && (
+      <ul className="lab-skills" aria-label={ko ? "사용 기술" : "Technologies"}>
+        {related.map((t) => <li key={t.id}><SkillGlass tech={t} />{t.name}</li>)}
+      </ul>
+    )}
+  </>;
   return (
     <>
-      <section className="case-hero page-top">
+      <section className="case-hero page-top" data-example={example ? p.slug : undefined}>
         <div className="wrap">
-          {!modal && (
-            <Link href={`/${lang}/projects`} className="breadcrumb">
-              ← {ko ? "전체 프로젝트" : "All projects"}
-            </Link>
-          )}
-          <div className="case-labels">
-            <span>{categoryLabel(p.project_type, lang)}</span>
-            <span>{statusLabel(p.status, lang)}</span>
-            {p.is_featured && <span>{ko ? "대표 프로젝트" : "Featured"}</span>}
-          </div>
-          <div className="case-name">
-            <ProjectArtwork slug={p.slug} />
-            {modal ? (
-              <h2 id="preview-title">{projectName(p, lang)}</h2>
-            ) : (
-              <h1>{projectName(p, lang)}</h1>
-            )}
-          </div>
-          {projectSummary(p, lang) && <p>{projectSummary(p, lang)}</p>}
+          {example ? <>
+            <div className="lab-intro">{intro}</div>
+            <ProjectLab slug={p.slug} lang={lang} />
+          </> : intro}
         </div>
       </section>
       <section className="case-paper">
@@ -86,7 +101,7 @@ export async function ProjectDetail({
               </dd>
               <dt>{ko ? "기간" : "Period"}</dt>
               <dd>{projectPeriod(p, lang)}</dd>
-              {modal ? (
+              {modal ? (!example &&
                 <>
                   <dt>{ko ? "사용 기술" : "Skills"}</dt>
                   <dd>
@@ -163,7 +178,7 @@ export async function ProjectDetail({
                 <p>{results}</p>
               </section>
             )}
-            {!modal && related.length > 0 && (
+            {!modal && !example && related.length > 0 && (
               <section>
                 <h2>{ko ? "사용 기술" : "Technologies"}</h2>
                 <div className="tech-pills">

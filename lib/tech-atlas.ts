@@ -285,16 +285,21 @@ export function sharedSkills(atlas: Atlas) {
  * in the UI never contribute to this graph. */
 export function projectOrbit(atlas: Atlas, projectId?: string, skillId?: string) {
   const options = atlas.projects.filter((p) => atlas.byProject.get(p.id)?.length);
-  const index = Math.max(0, options.findIndex((p) => p.id === projectId));
+  // Picking a different line without a junction moves to its first station.
+  const target = projectId ?? (skillId && skillExamples(atlas, skillId).active?.id);
+  const index = Math.max(0, options.findIndex((p) => p.id === target));
   const project = options[index];
   if (!project) return null;
   const links = new Map(atlas.byProject.get(project.id)?.map((l) => [l.technologyId, l]));
   const skills = atlas.techs.filter((t) => links.has(t.id));
   const shared = skills.filter((t) => (atlas.byTech.get(t.id)?.length ?? 0) > 1);
   const skill = skills.find((t) => t.id === skillId) ??
-    shared.find((t) => t.name === "Socket.IO") ?? shared[0] ?? skills[0];
+    shared.find((t) => t.name === "React") ?? shared[0] ?? skills[0];
   const others = skillExamples(atlas, skill.id).options.filter((p) => p.id !== project.id);
-  return { options, project, index, skills, skill, note: links.get(skill.id)?.note, others };
+  // A single-project skill has no route. Never substitute a different line.
+  const route = others.length ? skillRoute(atlas, skill.id) : null;
+  const lines = route?.lines ?? sharedSkills(atlas);
+  return { options, project, index, skills, skill, note: links.get(skill.id)?.note, others, route, lines };
 }
 
 /** All stops on the main line use the selected skill. Show at most one
