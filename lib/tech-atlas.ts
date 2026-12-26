@@ -275,13 +275,63 @@ export function skillExamples(
 
 export type ComparisonChoice = { skill?: string; left?: string; right?: string };
 
+type Atlas = ReturnType<typeof buildTechAtlas>;
+
+export function sharedSkills(atlas: Atlas) {
+  return atlas.techs.filter((t) => (atlas.byTech.get(t.id)?.length ?? 0) >= 2);
+}
+
+/** A project can only be reached via an explicit edge. The labels and artwork
+ * in the UI never contribute to this graph. */
+export function projectOrbit(atlas: Atlas, projectId?: string, skillId?: string) {
+  const options = atlas.projects.filter((p) => atlas.byProject.get(p.id)?.length);
+  const index = Math.max(0, options.findIndex((p) => p.id === projectId));
+  const project = options[index];
+  if (!project) return null;
+  const links = new Map(atlas.byProject.get(project.id)?.map((l) => [l.technologyId, l]));
+  const skills = atlas.techs.filter((t) => links.has(t.id));
+  const shared = skills.filter((t) => (atlas.byTech.get(t.id)?.length ?? 0) > 1);
+  const skill = skills.find((t) => t.id === skillId) ??
+    shared.find((t) => t.name === "Socket.IO") ?? shared[0] ?? skills[0];
+  const others = skillExamples(atlas, skill.id).options.filter((p) => p.id !== project.id);
+  return { options, project, index, skills, skill, note: links.get(skill.id)?.note, others };
+}
+
+/** All stops on the main line use the selected skill. Show at most one
+ * transfer per stop, preferring a new destination and a distinct skill.
+ * This is a set of examples, not a claim about the order projects were built. */
+export function skillRoute(atlas: Atlas, selectedId?: string) {
+  const lines = sharedSkills(atlas);
+  const skill = lines.find((t) => t.id === selectedId) ??
+    lines.find((t) => t.name === "React") ?? lines[0];
+  if (!skill) return null;
+  const { options } = skillExamples(atlas, skill.id);
+  const visited = new Set(options.map((p) => p.id));
+  const used = new Set([skill.id]);
+  const stops = options.map((project) => {
+    const links = atlas.byProject.get(project.id) ?? [];
+    const candidates = lines.filter((t) =>
+      !used.has(t.id) && links.some((link) => link.technologyId === t.id));
+    candidates.sort((a, b) => Number(b.name === "Socket.IO") - Number(a.name === "Socket.IO"));
+    for (const via of candidates) {
+      const next = skillExamples(atlas, via.id).options.find((p) => !visited.has(p.id));
+      if (!next) continue;
+      visited.add(next.id);
+      used.add(via.id);
+      return { project, transfer: { via, next } };
+    }
+    return { project, transfer: null };
+  });
+  return { lines, skill, index: lines.indexOf(skill), stops };
+}
+
 /** Resolve choices against the current public graph. A stale or repeated ID
  * must never produce an unrelated project, or two copies of the same one. */
 export function compareProjects(
   atlas: ReturnType<typeof buildTechAtlas>,
   choice: ComparisonChoice = {},
 ) {
-  const skills = atlas.techs.filter((t) => (atlas.byTech.get(t.id)?.length ?? 0) >= 2);
+  const skills = sharedSkills(atlas);
   const skill = skills.find((t) => t.id === choice.skill) ??
     skills.find((t) => t.name === "Socket.IO") ?? skills[0];
   if (!skill) return null;

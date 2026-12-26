@@ -4,12 +4,14 @@ import Link from "next/link";
 import { ProjectLink } from "./SkillProject";
 import { ProjectMindMap } from "./ProjectMindMap";
 import { ProjectComparison } from "./ProjectComparison";
+import { ProjectOrbit, SkillRoute } from "./SkillJourneys";
+import { ProjectLab, hasExample } from "./ProjectLab";
 import { useId, useMemo, useRef } from "react";
 import { SkillBead } from "./SkillBead";
 import { useTabState } from "@/components/PortfolioNavState";
 import { TechBubbleMap } from "@/components/TechBubbleMap";
 import { TechEvidencePanel } from "@/components/TechEvidencePanel";
-import { buildTechAtlas, compareProjects, skillExamples, skillRows, type ComparisonChoice } from "@/lib/tech-atlas";
+import { buildTechAtlas, compareProjects, projectOrbit, skillRoute, skillExamples, skillRows, type ComparisonChoice } from "@/lib/tech-atlas";
 import { technologyContextCounts } from "@/lib/technology-evidence";
 import { categoryLabel, projectName, statusLabel } from "@/lib/presentation";
 import type { Locale, Technology, Relation, Project, TechnologyContext } from "@/lib/types";
@@ -18,11 +20,29 @@ type Selection = { kind: "tech"; id: string; projectId?: string } | { kind: "pro
 const EMPTY_CONTEXTS: TechnologyContext[] = [];
 const VIEWS = {
   mind: ["마인드맵", "Mind map"],
+  orbit: ["프로젝트 궤도", "Project orbit"],
+  lines: ["기술 노선도", "Skill routes"],
+  lab: ["구현 체험", "Try a feature"],
   compare: ["프로젝트 비교", "Compare"],
   quick: ["주판", "Abacus"],
   map: ["사용 빈도", "Usage"],
   list: ["전체 목록", "All skills"],
 } as const;
+const SECONDARY = ["quick", "map", "list"] as const;
+const GUIDE: Record<string, [string, string]> = {
+  orbit: [
+    "궤도 위의 기술을 골라 같은 기술로 만든 다른 프로젝트를 찾아보세요.",
+    "Pick a skill in orbit to find other projects built with it.",
+  ],
+  lines: [
+    "한 노선은 같은 기술을 쓴 프로젝트를 잇습니다. 환승할 기술을 골라 다른 노선도 타 보세요.",
+    "Projects on a line share a skill. Choose a transfer to follow a different skill.",
+  ],
+  lab: [
+    "프로젝트의 핵심 기능을 작게 재구성했습니다. 이 화면에서 직접 써 보세요.",
+    "Try these small, interactive examples of features from my projects.",
+  ],
+};
 const STATUSES = {
   usable: ["활용 중", "In use"],
   learning: ["학습 중", "Learning"],
@@ -31,6 +51,9 @@ const STATUSES = {
 } as const;
 
 export function TechAtlas({
+  title,
+  introduction,
+  initialView,
   name,
   techs,
   relations,
@@ -38,6 +61,9 @@ export function TechAtlas({
   lang,
   contexts = EMPTY_CONTEXTS,
 }: {
+  title: string;
+  introduction: string;
+  initialView?: string;
   name: string;
   techs: Technology[];
   relations: Relation[];
@@ -61,12 +87,28 @@ export function TechAtlas({
   );
 
   const [selection, setSelection] = useTabState<Selection>("tech-selection", null);
-  const [requestedView, setView] = useTabState("tech-view", "mind");
+  const [requestedView, setView] = useTabState("tech-view", initialView && Object.hasOwn(VIEWS, initialView) ? initialView : "mind");
   const [pair, setPair] = useTabState<ComparisonChoice>("project-comparison", {});
   const comparison = useMemo(() => compareProjects(model, pair), [model, pair]);
-  const view = requestedView === "compare" && !comparison ? "mind" : requestedView;
+  const demos = model.projects.filter(hasExample);
+  const available = (key: string) => {
+    if (key === "compare" || key === "lines") return !!comparison;
+    if (key === "orbit") return !!model.links.length;
+    if (key === "lab") return !!demos.length;
+    return true;
+  };
+  const view = available(requestedView) ? requestedView : "mind";
   const mind = view === "mind";
   const comparing = view === "compare";
+  const story = Object.hasOwn(GUIDE, view);
+  const [orbitChoice, selectOrbit] = useTabState<{ project?: string; skill?: string }>("orbit", {});
+  const [routeChoice, selectRoute] = useTabState<{ line?: string; page?: number }>("skill-line", {});
+  const orbit = useMemo(() => view === "orbit" ? projectOrbit(model, orbitChoice.project, orbitChoice.skill) : null,
+    [model, orbitChoice, view]);
+  const route = useMemo(() => view === "lines" ? skillRoute(model, routeChoice.line) : null,
+    [model, routeChoice.line, view]);
+  const browsing = !story && !comparing;
+  const secondary = SECONDARY.some((key) => key === view);
   const [expanded, setExpanded] = useTabState("tech-expanded", false);
   const [filtersOpen, setFiltersOpen] = useTabState("tech-filters-open", false);
   const [query, setQuery] = useTabState("tech-query", "");
@@ -177,20 +219,20 @@ export function TechAtlas({
     setProficiency("all");
   }
 
-  function showComparison(tech?: Technology) {
+  function showComparison(tech?: Technology, left?: string, right?: string) {
     if (comparing) return;
     if (tech && counts[tech.id] >= 2) {
-      const from = selection?.kind === "tech" ? selection.projectId : undefined;
+      const from = left ?? (selection?.kind === "tech" ? selection.projectId : undefined);
       const same = comparison?.skill.id === tech.id;
-      if (!same || (from && from !== comparison.left.project.id && from !== comparison.right.project.id)) {
-        setPair({ skill: tech.id, left: from });
+      if (right || !same || (from && from !== comparison.left.project.id && from !== comparison.right.project.id)) {
+        setPair({ skill: tech.id, left: from, right });
       }
     }
     setView("compare");
     requestAnimationFrame(() => {
       const tab = choices.current?.closest(".tech-browser")?.querySelector<HTMLButtonElement>('[data-mode="compare"]');
       tab?.focus({ preventScroll: true });
-      tab?.scrollIntoView({ block: "nearest" });
+      tab?.scrollIntoView({ block: left ? "start" : "nearest", behavior: "instant" });
     });
   }
 
@@ -224,19 +266,36 @@ export function TechAtlas({
     );
   }
 
-  if (!model.techs.length) {
-    return <p className="tech-hint">{ko ? "아직 공개된 기술이 없습니다." : "No skills published yet."}</p>;
-  }
+  const guide = introduction || GUIDE[view]?.[locale] || (comparison
+    ? ko ? "기술을 따라 프로젝트를 탐색하고, 같은 기술로 무엇을 만들었는지 비교해 보세요."
+      : "Explore the projects behind each skill and compare what I built with it."
+    : ko ? "프로젝트를 열어 작업 내용을 보거나, 기술을 골라 어디에 썼는지 살펴보세요."
+      : "Open a project for details, or choose a skill to see where it was used.");
+  const header = (
+    <div className="section-heading">
+      <div>
+        <span className="eyebrow">04 / TECHNICAL SKILLS</span>
+        <h2 id="skills-title">{title}</h2>
+      </div>
+      <p>{guide}</p>
+    </div>
+  );
+  if (!model.techs.length) return <>{header}<p className="tech-hint">
+    {ko ? "아직 공개된 기술이 없습니다." : "No skills published yet."}
+  </p></>;
 
   return (
-    <div className="tech-atlas" data-view={view}>
+    <>{header}
+    <div className="tech-atlas" data-view={view} data-story={story || undefined}>
       <div className="tech-browser">
         <div className="tech-toolbar">
           <div role="group" aria-label={ko ? "기술 보기 방식" : "Skill view"}>
-            {Object.entries(VIEWS).filter(([value]) => value !== "compare" || comparison).map(([value, labels]) => (
+            {Object.entries(VIEWS).filter(([value]) => available(value)).map(([value, labels]) => (
               <button key={value} data-mode={value} type="button" aria-label={labels[locale]} aria-pressed={view === value} onClick={() => {
                 if (value === "compare") {
-                  showComparison(selection?.kind === "tech" ? selectedTech : undefined);
+                  if (orbit?.others.length) showComparison(orbit.skill, orbit.project.id, orbit.others[0].id);
+                  else if (route) showComparison(route.skill, route.stops[0].project.id, route.stops[1].project.id);
+                  else showComparison(!story && selection?.kind === "tech" ? selectedTech : undefined);
                   return;
                 }
                 if (value === "mind") setSelection(null);
@@ -245,13 +304,24 @@ export function TechAtlas({
                 <span>{labels[locale]}</span>
                 <span className="view-short" aria-hidden="true">{({
                   mind: ko ? "마인드맵" : "Map", compare: ko ? "비교" : "Compare",
+                  orbit: ko ? "궤도" : "Orbit", lines: ko ? "노선도" : "Routes", lab: ko ? "체험" : "Try",
                   quick: ko ? "주판" : "Beads", map: ko ? "빈도" : "Use", list: ko ? "목록" : "List",
                 }[value])}</span>
               </button>
             ))}
+            <label className="view-picker" data-active={secondary || undefined}>
+              <svg width="22" height="16" viewBox="0 0 22 16" fill="currentColor" aria-hidden="true">
+                <circle cx="3" cy="8" r="2"/><circle cx="11" cy="8" r="2"/><circle cx="19" cy="8" r="2"/>
+              </svg>
+              <select aria-label={ko ? "다른 보기" : "Other views"} value={secondary ? view : ""}
+                onChange={(e) => setView(e.target.value)}>
+                <option value="" disabled>{ko ? "다른 보기" : "Other views"}</option>
+                {SECONDARY.map((key) => <option key={key} value={key}>{VIEWS[key][locale]}</option>)}
+              </select>
+            </label>
           </div>
           <button
-            hidden={comparing}
+            hidden={!browsing}
             type="button"
             className="tech-search-toggle"
             aria-label={ko ? "검색·필터" : "Search and filters"}
@@ -270,7 +340,7 @@ export function TechAtlas({
             <span>{ko ? "검색·필터" : "Search and filters"}</span>
           </button>
         </div>
-        <div id={`${id}-filters`} className="tech-filters" hidden={!filtersOpen || comparing}>
+        <div id={`${id}-filters`} className="tech-filters" hidden={!filtersOpen || !browsing}>
           <input
             ref={search}
             type="search"
@@ -301,7 +371,7 @@ export function TechAtlas({
             ))}
           </select>
         </div>
-        {filtered && !comparing && (
+        {filtered && browsing && (
           <div className="tech-filter-summary">
             <span role="status">
               {matches.length
@@ -319,7 +389,12 @@ export function TechAtlas({
             </button>
           </div>
         )}
+        {secondary && <span className="chosen-view">{VIEWS[view as keyof typeof VIEWS][locale]}</span>}
         <div ref={choices} id={`${id}-choices`} role="group" aria-label={ko ? "기술 선택" : "Select skill"}>
+          {orbit && <ProjectOrbit data={orbit} choose={selectOrbit} lang={lang} onCompare={showComparison} onMap={revealOnMap} />}
+          {route && <SkillRoute data={route} setChoice={selectRoute} pageIndex={routeChoice.page ?? 0}
+            lang={lang} onCompare={showComparison} />}
+          {view === "lab" && <ProjectLab atlas={model} projects={demos} lang={lang} onMap={revealOnMap} />}
           {comparing && comparison && (
             <ProjectComparison
               data={comparison}
@@ -404,7 +479,7 @@ export function TechAtlas({
             );
           })}
         </div>
-        <div className="skill-actions" hidden={mind || comparing}>
+        <div className="skill-actions" hidden={mind || !browsing}>
           {view === "quick" && ranked.length > preview.length && (
             <button
               type="button"
@@ -445,7 +520,7 @@ export function TechAtlas({
           )}
         </div>
       </div>
-      {!mind && !comparing && <aside
+      {!mind && browsing && <aside
         id={`${id}-detail`}
         className="tech-detail"
         aria-label={ko ? "프로젝트와 기술 이력" : "Projects and technology records"}
@@ -519,5 +594,6 @@ export function TechAtlas({
         ))}
       </dl>
     </div>
+    </>
   );
 }

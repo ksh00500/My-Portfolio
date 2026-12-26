@@ -16,6 +16,8 @@ const { outputText } = ts.transpileModule(source, {
 const {
   buildTechAtlas,
   compareProjects,
+  projectOrbit,
+  skillRoute,
   mindBranches,
   skillExamples,
   skillRows,
@@ -214,6 +216,42 @@ for (const { id: skill, name } of initial.skills) {
   }
 }
 console.log(`Verified ${comparisons} ordered project comparisons across ${initial.skills.length} skills.`);
+assert.equal(projectOrbit(buildTechAtlas([], [], relations)), null);
+assert.equal(skillRoute(graph), null);
+assert.equal(projectOrbit(graph, "private-project", "private-tech").project.id, "p1");
+assert.equal(projectOrbit(graph).others.length, 0);
+assert.equal(projectOrbit(multiple, "p2", "t:1").note, "Dashboard");
+assert.deepEqual(projectOrbit(demo).others.map((p) => p.slug), ["postit-meeting"]);
+assert.equal(projectOrbit(demo).options.length, 17);
+const graphBefore = structuredClone(demo);
+for (const edge of demo.links) {
+  const orbit = projectOrbit(demo, edge.projectId, edge.technologyId);
+  assert.equal(orbit.project.id, edge.projectId);
+  assert.equal(orbit.skill.id, edge.technologyId);
+  assert.deepEqual(orbit.others.map((p) => p.id).sort(),
+    demo.links.filter((r) => r.technologyId === edge.technologyId && r.projectId !== edge.projectId)
+      .map((r) => r.projectId).sort());
+}
+const route = skillRoute(demo, "stale");
+assert.equal(route.skill.name, "React");
+assert.equal(route.lines.length, 11);
+assert.equal(route.stops.find((s) => s.project.slug === "senro").transfer.next.slug, "postit-meeting");
+for (const line of route.lines) {
+  const { skill, stops } = skillRoute(demo, line.id);
+  assert.equal(skill.id, line.id);
+  const ids = stops.map((s) => s.project.id);
+  assert.deepEqual([...ids].sort(), demo.byTech.get(line.id).map((r) => r.projectId).sort());
+  for (const { project, transfer } of stops) {
+    if (!transfer) continue;
+    assert.ok(!ids.includes(transfer.next.id), "a transfer must lead outside the current line");
+    ids.push(transfer.next.id);
+    for (const stop of [project, transfer.next]) {
+      assert.ok(demo.byProject.get(stop.id).some((r) => r.technologyId === transfer.via.id));
+    }
+  }
+}
+assert.deepEqual(demo, graphBefore);
+console.log("Verified all 41 orbit selections, 11 complete routes and their direct transfer links.");
 const radii = [0, 1, 2, 5, 10].map((count) => techBubbleRadius(count, 10));
 for (let count = 0; count <= 10; count++) {
   const previousRadius = Math.sqrt(

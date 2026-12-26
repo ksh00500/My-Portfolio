@@ -23,10 +23,13 @@ export const dynamic = "force-dynamic";
 
 export default async function Home({
   params,
+  searchParams,
 }: {
   params: Promise<{ lang: string }>;
+  searchParams: Promise<{ view?: string | string[] }>;
 }) {
   const { lang: raw } = await params;
+  const { view } = await searchParams;
   const lang: Locale = raw === "en" ? "en" : "ko";
   const ko = lang === "ko";
   const d = await getPortfolioData();
@@ -174,21 +177,10 @@ export default async function Home({
         aria-labelledby="skills-title"
       >
         <div className="wrap">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">04 / TECHNICAL SKILLS</span>
-              <h2 id="skills-title">{heading("tech.title", ko ? "기술과 프로젝트" : "Skills in practice")}</h2>
-            </div>
-            <p>
-              {heading(
-                "tech.description",
-                ko
-                  ? "기술을 따라 프로젝트를 탐색하고, 같은 기술로 무엇을 만들었는지 비교해 보세요."
-                  : "Explore the projects behind each skill and compare what I built with it.",
-              )}
-            </p>
-          </div>
           <TechAtlas
+            initialView={typeof view === "string" ? view : undefined}
+            title={heading("tech.title", ko ? "기술과 프로젝트" : "Skills in practice")}
+            introduction={heading("tech.description", "")}
             name={name}
             techs={d.technologies}
             relations={d.projectTechnologies}
