@@ -21,6 +21,7 @@ const categories: Record<string, [string, string]> = {
   Personal: ["개인 프로젝트", "Personal"],
   Academic: ["교과 프로젝트", "Academic"],
   Startup: ["창업 프로젝트", "Startup"],
+  Club: ["동아리 프로젝트", "Club"],
   Competition: ["대회 프로젝트", "Competition"],
   Team: ["팀 프로젝트", "Team"],
   Capstone: ["캡스톤", "Capstone"],

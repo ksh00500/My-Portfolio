@@ -8,4 +8,5 @@ coverage
 .DS_Store
 *.tsbuildinfo
 .backups/
+.project-media/
 next-env.d.ts

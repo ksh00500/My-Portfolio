@@ -1,0 +1,27 @@
+.media-editor { margin: 18px 0; padding: 16px 20px; border-radius: 10px; border: 1px solid #36534b; background: #162322; }
+.media-editor summary { font-weight: 650; cursor: pointer; color: #b6eddb; }
+.media-editor label { display: grid; min-width: 0; gap: 7px; font-size: 14px; }
+.media-editor :is(input:not([type=checkbox]), select) { min-width: 0; width: 100%; max-width: 100%; font: inherit; }
+.media-editor .media-form-row, .media-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.media-editor > .media-form-row { margin: 18px 0; }
+.media-editor .media-form-row > :first-child { flex: 1 1 65%; }
+.media-editor .media-form-row a { color: #a2e0cb; padding: 8px 0; }
+.media-editor fieldset { padding: 0; display: grid; gap: 16px; border: 0; min-width: 0; }
+.media-editor .media-publish { display: flex; align-items: center; }
+.media-editor :is(img, video) { display: block; width: min(480px, 100%); max-height: 240px; object-fit: contain; border-radius: 8px; }
+.media-editor .media-form-tabs { display: flex; gap: 6px; }
+.media-editor button[aria-pressed=false] { background: transparent; }
+.media-editor button[aria-pressed=true], .media-editor button[type=submit] { background: #9ae3c1; color: #0e352b; font-weight: 650; }
+.media-editor button[type=submit] { justify-self: start; min-width: 128px; min-height: 44px; }
+.media-editor button:disabled { opacity: .6; cursor: default; }
+.media-editor small { display: block; color: #b4d2c6; font-size: 13px; margin-bottom: 4px; }
+.media-editor [role=status] { color: #ffdfac; margin: 14px 0; }
+.media-editor .media-row { border-top: 1px solid #36534b; padding: 12px 0; justify-content: space-between; align-items: center; overflow-wrap: anywhere; }
+.media-editor .media-row > span { flex: 1; min-width: 0; }
+@media(max-width:650px) {
+  .admin-screen:has(.media-editor) { padding: 14px; }
+  .admin-screen:has(.media-editor) :is(.admin-main,.admin-layout,.admin-columns,.admin-editor) { min-width: 0; }
+  .media-editor { padding: 14px; }
+  .media-editor .media-form-row { display: grid; grid-template-columns: minmax(0,1fr); }
+  .media-editor :is(input,select) { font-size: 16px; }
+}

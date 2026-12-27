@@ -17,6 +17,7 @@ import "./skill-routes.css";
 import "./directory.css";
 import "./stack-connections.css";
 import "./project-lab.css";
+import "./project-detail.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,

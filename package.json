@@ -14,6 +14,7 @@
     "check:static": "node scripts/static-contract-check.mjs",
     "check:content": "node scripts/check-content.mjs",
     "check:connections": "node scripts/check-connections.mjs",
+    "check:media": "node scripts/preview.mjs --production --check-media",
     "check:directory": "node scripts/check-directory.mjs",
     "check:atlas": "node scripts/check-atlas.mjs",
     "check:smoke": "node scripts/smoke-readonly.mjs",
