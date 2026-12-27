@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { ProjectLink } from "./SkillProject";
-import { PortfolioDirectory } from "./PortfolioDirectory";
+import { StackConnections } from "./StackConnections";
+import { PortfolioDirectory, DirectoryIcon } from "./PortfolioDirectory";
 import { buildDirectory, type HistoryRow } from "@/lib/portfolio-directory";
 import { ProjectMindMap } from "./ProjectMindMap";
 import { ProjectComparison } from "./ProjectComparison";
@@ -21,7 +22,8 @@ type Selection = { kind: "tech"; id: string; projectId?: string } | { kind: "pro
 const EMPTY_HISTORY: HistoryRow[] = [];
 const EMPTY_CONTEXTS: TechnologyContext[] = [];
 const VIEWS = {
-  orbit: ["프로젝트별", "By project"],
+  orbit: ["스택 연결도", "Connections"],
+  index: ["프로젝트 요약", "Project summary"],
   mind: ["마인드맵", "Mind map"],
   compare: ["프로젝트 비교", "Compare"],
   quick: ["주판", "Abacus"],
@@ -76,12 +78,13 @@ export function TechAtlas({
 
   const directory = useMemo(() => buildDirectory(model, history, contexts, lang), [model, history, contexts, lang]);
   const [selection, setSelection] = useTabState<Selection>("tech-selection", null);
+  const launch = useRef<HTMLButtonElement>(null);
   const [requestedView, setView] = useTabState("tech-view", initialView && (initialView === "directory" || Object.hasOwn(VIEWS, initialView)) ? initialView : "orbit");
   const [pair, setPair] = useTabState<ComparisonChoice>("project-comparison", {});
   const comparison = useMemo(() => compareProjects(model, pair), [model, pair]);
   const available = (key: string) => {
     if (key === "compare") return !!comparison;
-    if (key === "orbit") return !!model.links.length;
+    if (key === "orbit" || key === "index") return !!model.links.length;
     return true;
   };
   const view = !model.techs.length || !available(requestedView) ? "directory" : requestedView;
@@ -89,8 +92,9 @@ export function TechAtlas({
   const mind = view === "mind";
   const comparing = view === "compare";
   const [orbitChoice, selectOrbit] = useTabState<OrbitChoice>("orbit", {});
-  const orbit = useMemo(() => view === "orbit" ? projectOrbit(model, orbitChoice.project, orbitChoice.skill) : null,
-    [model, orbitChoice, view]);
+  const diagram = view === "orbit";
+  const orbit = useMemo(() => diagram || view === "index" ? projectOrbit(model, orbitChoice.project, orbitChoice.skill) : null,
+    [model, orbitChoice, view, diagram]);
   const story = !!orbit || searching;
   const browsing = !story && !comparing;
   const secondary = SECONDARY.some((key) => key === view);
@@ -221,6 +225,16 @@ export function TechAtlas({
     });
   }
 
+  function openConnections(project?: string, skill?: string) {
+    selectOrbit({ project, skill });
+    setView("orbit");
+    requestAnimationFrame(() => {
+      const area = choices.current?.querySelector<HTMLElement>(".stack-graph");
+      area?.focus({ preventScroll: true });
+      area?.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  }
+
   function revealOnMap(tech: Technology) {
     clearFilters();
     setSelection({ kind: "tech", id: tech.id });
@@ -275,7 +289,7 @@ export function TechAtlas({
       <div className="tech-browser">
         <div className="tech-toolbar" hidden={!model.techs.length}>
           <div role="group" aria-label={ko ? "기술 보기 방식" : "Skill view"}>
-            {Object.entries(VIEWS).filter(([value]) => available(value)).map(([value, labels]) => (
+            {Object.entries(VIEWS).filter(([value]) => value !== "index" && available(value)).map(([value, labels]) => (
               <button key={value} data-mode={value} type="button" aria-label={labels[locale]} aria-pressed={view === value} onClick={() => {
                 if (value === "compare") {
                   if (orbit?.others.length) showComparison(orbit.skill, orbit.project.id, orbit.others[0].id);
@@ -288,24 +302,33 @@ export function TechAtlas({
                 <span>{labels[locale]}</span>
                 <span className="view-short" aria-hidden="true">{({
                   mind: ko ? "마인드맵" : "Map", compare: ko ? "비교" : "Compare",
-                  orbit: ko ? "프로젝트별" : "Projects",
+                  orbit: ko ? "연결도" : "Stacks",
                   quick: ko ? "주판" : "Beads", map: ko ? "빈도" : "Use", list: ko ? "목록" : "List",
                 }[value])}</span>
               </button>
             ))}
-            <label className="view-picker" data-active={secondary || undefined}>
-              {story && <span className="more-label" aria-hidden="true">{ko ? "더보기" : "More"}</span>}
+            <label className="view-picker" data-active={secondary || view === "index" || undefined}>
+              {story && <span className="more-label" aria-hidden="true">{view === "index" ? VIEWS.index[locale] : ko ? "더보기" : "More"}</span>}
               <svg width="22" height="16" viewBox="0 0 22 16" fill="currentColor" aria-hidden="true">
                 <circle cx="3" cy="8" r="2"/><circle cx="11" cy="8" r="2"/><circle cx="19" cy="8" r="2"/>
               </svg>
-              <select aria-label={story ? ko ? "더보기" : "More" : ko ? "다른 보기" : "Other views"} value={secondary ? view : ""}
+              <select aria-label={story ? ko ? "더보기" : "More" : ko ? "다른 보기" : "Other views"} value={secondary || view === "index" ? view : ""}
                 onChange={(e) => setView(e.target.value)}>
                 <option value="" disabled>{ko ? "다른 보기" : "Other views"}</option>
+                {available("index") && <option value="index">{VIEWS.index[locale]}</option>}
                 {!searching && <option value="directory">{ko ? "전체 탐색" : "Portfolio index"}</option>}
                 {SECONDARY.map((key) => <option key={key} value={key}>{VIEWS[key][locale]}</option>)}
               </select>
             </label>
           </div>
+          {diagram && <button type="button" ref={launch} className="graph-search"
+            aria-label={ko ? "전체 탐색" : "Search portfolio"} onClick={() => {
+              setView("directory");
+              requestAnimationFrame(() => choices.current?.querySelector<HTMLInputElement>(".dir-search input")?.focus());
+            }}>
+            <DirectoryIcon name="search" />
+            <span>{ko ? "전체 탐색" : "Search"}</span>
+          </button>}
           <button
             hidden={!browsing}
             type="button"
@@ -378,12 +401,24 @@ export function TechAtlas({
         {secondary && <span className="chosen-view">{VIEWS[view as keyof typeof VIEWS][locale]}</span>}
         <div ref={choices} id={`${id}-choices`} role="group" aria-label={searching ? ko ? "전체 탐색" : "Portfolio index" : ko ? "기술 선택" : "Select skill"}>
           {story && <PortfolioDirectory directory={directory} model={model} lang={lang} open={searching}
-            onOpen={() => setView("directory")} onClose={model.links.length ? () => setView("orbit") : undefined}
+            diagram={diagram}
+            onOpen={() => setView("directory")} onClose={model.links.length ? () => {
+              setView("orbit");
+              requestAnimationFrame(() => launch.current?.focus());
+            } : undefined}
+            onConnect={entry => entry.group === "project" ? openConnections(entry.id) : openConnections(undefined, entry.id)}
             onMap={revealOnMap}>
-            {show => orbit && <ProjectOrbit data={orbit} choose={selectOrbit} choice={orbitChoice}
-              lang={lang} onMap={revealOnMap} showRecord={show}
-              records={history.filter(row => row.projects.includes(orbit.project.id))
-                .map(row => directory.entries.get(row.key)!)} />}
+            {show => {
+              if (!orbit) return null;
+              const props = {
+                data: orbit, choose: selectOrbit, choice: orbitChoice, lang, showRecord: show,
+                records: history.filter(row => row.projects.includes(orbit.project.id))
+                  .map(row => directory.entries.get(row.key)!),
+              };
+              return diagram
+                ? <StackConnections {...props} atlas={model} directory={directory} />
+                : <ProjectOrbit {...props} onMap={revealOnMap} />;
+            }}
           </PortfolioDirectory>}
           {comparing && comparison && (
             <ProjectComparison

@@ -31,9 +31,11 @@ type SearchState = { group: Filter; term: string; page: number; selected?: strin
 const reset: SearchState = { group: "all", term: "", page: 0, trail: [] };
 type Model = ReturnType<typeof buildTechAtlas>;
 
-export function PortfolioDirectory({ directory, model, lang, open, onOpen, onClose, onMap, children }: {
+export function PortfolioDirectory({ directory, model, lang, open, onOpen, onClose, onMap, onConnect, diagram, children }: {
   directory: Directory; model: Model; lang: Locale; open: boolean;
   onOpen: () => void; onClose?: () => void; onMap: (skill: Technology) => void;
+  diagram?: boolean;
+  onConnect: (entry: DirectoryEntry) => void;
   children?: (show: (item: DirectoryEntry) => void) => React.ReactNode;
 }) {
   const ko = lang === "ko";
@@ -168,6 +170,10 @@ export function PortfolioDirectory({ directory, model, lang, open, onOpen, onClo
           </div>
         )}
         <div className="dir-action">
+          {((project && stack.length > 0) || (skill && other.some(t => t.group === "project"))) &&
+            <button type="button" onClick={() => onConnect(entry)}>
+              {ko ? "스택 연결도" : "Stack view"} <ArrowRight />
+            </button>}
           {project ? <Link href={`/${lang}/projects/${encodeURIComponent(project.slug)}`}
             data-project-origin="tech" aria-haspopup="dialog" scroll={false}>
             {ko ? "프로젝트 상세" : "Project details"} <ArrowRight />
@@ -184,7 +190,7 @@ export function PortfolioDirectory({ directory, model, lang, open, onOpen, onClo
 
   return (
     <>
-      <div className="directory" ref={root} data-open={open || undefined} data-selected={active || undefined}
+      {!diagram && <div className="directory" ref={root} data-open={open || undefined} data-selected={active || undefined}
         onKeyDown={e => {
           if (e.key !== "Escape" || !open || e.nativeEvent.isComposing) return;
           e.preventDefault();
@@ -261,7 +267,7 @@ export function PortfolioDirectory({ directory, model, lang, open, onOpen, onClo
             </div>}
           </>
         )}
-      </div>
+      </div>}
       {!open && children?.(entry => show(entry))}
     </>
   );

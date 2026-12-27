@@ -9,6 +9,7 @@ import { projectSummary, type Locale, type Project, type Technology } from "@/li
 import { ArrowRight } from "./ArrowRight";
 import { ProjectArtwork } from "./ProjectArtwork";
 import { projectRole } from "./ProjectCard";
+import type { ConnectionState } from "@/lib/stack-connections";
 import type { DirectoryEntry } from "@/lib/portfolio-directory";
 import { DirectoryIcon } from "./PortfolioDirectory";
 import { SkillIcon } from "./SkillBead";
@@ -20,10 +21,10 @@ const shortNames: Record<string, string> = {
   "Android · Capacitor": "Android",
   "TypeScript · JavaScript": "TS / JS",
 };
-const compact = (t: Technology) => shortNames[t.name] ?? t.name;
+export const compact = (t: Technology) => shortNames[t.name] ?? t.name;
 const projectPath = (project: Project, lang: Locale) => `/${lang}/projects/${encodeURIComponent(project.slug)}`;
 
-function Picker({ label, items, selected, onChange, description }: {
+export function Picker({ label, items, selected, onChange, description }: {
   label: string;
   items: { id: string; name: string; short?: string }[];
   selected: string;
@@ -45,7 +46,7 @@ function Picker({ label, items, selected, onChange, description }: {
   );
 }
 
-function Steps({ labels, index, length, onPick }: {
+export function Steps({ labels, index, length, onPick }: {
   labels: [string, string];
   index: number;
   length: number;
@@ -54,20 +55,20 @@ function Steps({ labels, index, length, onPick }: {
   if (length < 2) return null;
   return (
     <div className="journey-steps">
-      <button type="button" aria-label={labels[0]} onClick={() => onPick((index + length - 1) % length)}><ArrowRight /></button>
+      <button type="button" data-point={labels[0]} aria-label={labels[0]} onClick={() => onPick((index + length - 1) % length)}><ArrowRight /></button>
       <span>{index + 1} / {length}</span>
-      <button type="button" aria-label={labels[1]} onClick={() => onPick((index + 1) % length)}><ArrowRight /></button>
+      <button type="button" data-point={labels[1]} aria-label={labels[1]} onClick={() => onPick((index + 1) % length)}><ArrowRight /></button>
     </div>
   );
 }
 
-function Demo({ lang }: { lang: Locale }) {
+export function Demo({ lang }: { lang: Locale }) {
   return <span className="demo-label">{lang === "ko" ? "체험" : "Demo"}</span>;
 }
 
 const maxTransfers = 12;
 type Transfer = { project: string; skill: string; page: number; stop: string; top: number };
-export type OrbitChoice = { project?: string; skill?: string; page?: number; trail?: Transfer[] };
+export type OrbitChoice = { project?: string; skill?: string; page?: number; trail?: Transfer[]; connection?: ConnectionState };
 
 export function ProjectOrbit({ data, choose, choice, lang, onMap, records, showRecord }: {
   data: NonNullable<ReturnType<typeof projectOrbit>>;
