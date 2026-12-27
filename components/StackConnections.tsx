@@ -17,6 +17,21 @@ import { ProjectGallery } from "./ProjectGallery";
 import { ProjectFinder, type Scope } from "./ProjectFinder";
 import { useConnectionMotion } from "./useConnectionMotion";
 
+// Keep the original label inline on desktop. The mobile view can give the
+// description its own line without abbreviating either part of the name.
+function ProjectLabel({ name }: { name: string }) {
+  const split = name.indexOf(" — ");
+  const suffix = split === -1 ? name.search(/ \([^()]+\)$/) : split;
+  if (suffix === -1) return <span className="project-name">{name}</span>;
+  const separator = split === -1 ? " " : " — ";
+  return <>
+    <span className="project-name">{name.slice(0, suffix)}</span>
+    <span className="project-description">
+      <span>{separator}</span>{name.slice(suffix + separator.length)}
+    </span>
+  </>;
+}
+
 function Mark({ tech }: { tech: Technology }) {
   return <span className="stack-mark" data-tech={tech.name.split(/[ .·(]/)[0]} aria-hidden="true">
     {tech.name.startsWith("AWS") ? <svg viewBox="0 0 48 48" fill="currentColor">
@@ -311,7 +326,8 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
           <h3 data-point="project-menu">
             <button type="button" aria-describedby={id + "-stack"} aria-haspopup="dialog" className="project-lookup"
               onClick={() => setFinder("all")} aria-label={(ko ? "프로젝트 선택 " : "Choose project ") + name}>
-              <span>{name}</span><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
+              <span className="lookup-label"><ProjectLabel name={name} /></span>
+              <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
               </svg>
             </button>
@@ -380,7 +396,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
                 aria-describedby={id + "-summary-" + i} onClick={() => changeProject(p.id)}>
                 <ProjectCover project={p} />
                 <span className="graph-title">
-                  <strong>{title}</strong>
+                    <strong><ProjectLabel name={title} /></strong>
                   {selected && <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
                     <circle cx="10" cy="10" r="10" fill="currentColor"/><path d="m5.5 10 3 3.2 6-6.5" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"/>
                   </svg>}
