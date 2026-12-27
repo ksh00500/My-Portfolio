@@ -62,11 +62,15 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
 
   const capture = useConnectionMotion(root, current);
   const [finder, setFinder] = useState<Scope | null>(null);
-  const focusFolder = useRef<string | null>(null);
+  const focusFolder = useRef<FolderKey | null>(null);
   function openFolder(key?: FolderKey) {
-    capture();
-    focusFolder.current = key ? "open" : folder ?? null;
-    pending.current = "selection";
+    // A disclosure keeps its own focus and animates in normal flow.
+    // Only leaving the enlarged view needs a diagram transition.
+    if (expanded) {
+      capture();
+      pending.current = "selection";
+    }
+    focusFolder.current = key ?? folder ?? null;
     setExpanded(false);
     choose({ project: project.id, skill: skill.id, connection: { visits, order: current.order, all, folder: key } });
   }
@@ -105,7 +109,8 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   function changeSkill(t: Technology) {
     if (t.id === skill.id) return;
     if (!atlas.byTech.get(t.id)?.length) return showRecord(directory.entries.get(skillKey(t.id))!);
-    next(followSkill(data, t));
+    const pair = followSkill(data, t);
+    next(pair, all && pair.project === project.id ? folder : undefined);
   }
   function undo() {
     const last = visits.at(-1);
@@ -118,14 +123,14 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   }
   useLayoutEffect(() => {
     const task = pending.current, el = root.current;
-    if (!task || !el) return;
-    pending.current = null;
+    if (!el) return;
     if (focusFolder.current) {
-      const dest = focusFolder.current === "open" ? ".gallery-tile[tabindex='0']"
-        : '[data-folder="' + CSS.escape(focusFolder.current) + '"]';
+      const dest = '[data-folder="' + CSS.escape(focusFolder.current) + '"]';
       focusFolder.current = null;
       el.querySelector<HTMLButtonElement>(dest)?.focus({preventScroll: true});
     }
+    if (!task) return;
+    pending.current = null;
     if (task !== "selection") {
       const target = el.querySelector<HTMLElement>('[data-point="' + CSS.escape(task.target) + '"]');
       const control = target?.querySelector<HTMLElement>("select,button") ?? target;
@@ -159,6 +164,13 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
         }
         return;
       }
+      // A short viewport may not fit both the menus and the new index.
+      // Bring the headings into view once, never on an inline toggle.
+      if (!folder && grid.dataset.mode === "folders" && bottom > limit) {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollBy({ top: end - limit, behavior: reduced ? "instant" : "smooth" });
+        return;
+      }
     }
     const rect = scene.getBoundingClientRect();
     const head = el.getBoundingClientRect().top;
@@ -184,7 +196,8 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     const target = e.target as HTMLElement;
     const type = target.dataset.cycle;
     if (!type || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-    const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-cycle="' + CSS.escape(type) + '"]')];
+    const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-cycle="' + CSS.escape(type) + '"]')]
+      .filter(button => !button.closest("[inert]"));
     const pos = buttons.indexOf(target as HTMLButtonElement);
     const parent = target.parentElement;
     const inGrid = parent?.classList.contains("gallery-grid");
