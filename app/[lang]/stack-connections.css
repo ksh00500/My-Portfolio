@@ -507,7 +507,7 @@
     text-overflow: ellipsis;
     overflow: hidden;
   }
-  .folder-names span + span::before { content: "·"; padding-inline: .32em; color: var(--count); font-weight: 430; }
+  :is(.folder-names, .folder-glimpse) span + span::before { content: "·"; padding-inline: .32em; color: var(--count); font-weight: 430; }
   .folder-names [data-hit] { color: var(--accent); font-weight: 675; }
   .folder-links {
     display: flex;
@@ -561,7 +561,7 @@
   .gallery-body[data-mode=folders] .folder-group[data-open] .folder-title { color: var(--accent); }
   .folder-index[data-browsing] .folder-row { min-height: var(--compact); padding-block: 4px; }
   .folder-index[data-browsing] .folder-row .folder-art { width: var(--folded-icon); }
-  .folder-index[data-browsing] .folder-copy { row-gap: 0; }
+  .folder-index[data-browsing] .folder-copy { grid-template-columns: auto minmax(0,1fr); align-items: center; row-gap: 0; }
   .folder-index[data-browsing] .folder-title { font-size: clamp(16px,1.45cqi,21px); }
   .folder-index[data-browsing] .folder-group::before { left: calc(2 * var(--pad) + var(--folded-icon)); }
   .folder-index[data-browsing] .folder-row[aria-expanded=false] .folder-glimpse { opacity: 1; }
@@ -865,18 +865,42 @@
       margin-top: 6px;
     }
     .graph-head {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr)) 36px;
-      gap: 8px;
-      margin-top: 17px;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px 10px;
+      margin-top: 14px;
+      align-items: center;
     }
-    .graph-head .graph-picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; justify-items: start; }
-    .graph-head:has(.graph-undo) .skill-picker { padding-right: 0; }
-    .graph-head .graph-undo { position: static; grid-column: 3; width: 36px; align-self: center; }
+    .graph-head .graph-picker { gap: 6px 12px; justify-content: space-between; }
+    .graph-head .project-picker { grid-column: 1 / -1; flex-wrap: nowrap; }
+    .graph-head .project-picker h3 { flex: 1; }
+    .graph-head .project-lookup {
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+      min-height: 44px;
+      align-content: center;
+      line-height: 1.2;
+      gap: 3px 5px;
+    }
+    .project-lookup .lookup-label { display: contents; }
+    .project-lookup .project-name { max-width: calc(100% - 24px); text-wrap: pretty; }
+    .project-lookup .project-description {
+      order: 1;
+      flex-basis: 100%;
+      font-size: clamp(13px, 3.9cqi, 16px);
+      font-weight: 490;
+      letter-spacing: -.014em;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .stack-graph .project-description > span { display: none; }
+    .graph-head .skill-picker { grid-column: 1 / -1; }
+    .graph-head:has(.graph-undo) .skill-picker { grid-column: 1; padding-right: 0; }
+    .graph-head .graph-undo { position: static; grid-column: 2; width: 40px; min-height: 40px; }
     .graph-head .journey-picker > span { min-width: 0; }
     .graph-head .journey-picker svg { flex: none; }
-    .graph-head .skill-picker { grid-column: 2; }
     .graph-picker h3 { font-size: clamp(17px, 5.55cqi, 25px); }
+    .skill-picker h3 { font-size: clamp(16px, 4.6cqi, 20px); }
     .graph-picker > span { font-size: clamp(13px, 3.65cqi, 15px); }
     .graph-head .journey-picker { min-height: 32px; display: flex; }
     .graph-head .journey-picker svg { min-width: 16px; }
@@ -940,10 +964,6 @@
     .graph-head .gallery-scope { font-size: clamp(12px, 3.55cqi, 15px); padding: 2px; border-radius: 10px; }
     .gallery-scope button { min-height: 30px; border-radius: 8px; padding-inline: .63em; }
     .gallery-scope[data-large] button { padding-inline: .32em; }
-    .graph-head .project-lookup { display: flex; }
-    .graph-head .project-lookup span {
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
     .stack-graph[data-gallery] { --fan: 50px; }
     .stack-graph[data-gallery] .graph-wheel { height: var(--wheel-h); }
     .project-gallery { grid-column: 1; grid-row: 3; padding: 8px 0 0; --rail: 90deg; }
@@ -960,6 +980,40 @@
       --text-size: clamp(14px, 3.9cqi, 17px);
     }
     .folder-copy { gap: 3px; }
+    /* Keep the count alongside the heading so the name can use the full line. */
+    .gallery-body[data-mode=folders] .folder-row:has(.folder-links) {
+      display: grid;
+      grid-template-columns: auto minmax(0,1fr) auto auto;
+      row-gap: 0;
+      align-content: center;
+    }
+    .folder-row:has(.folder-links) .folder-copy { display: contents; }
+    .folder-row:has(.folder-links) .folder-art { grid-row: 1 / 3; }
+    .folder-row:has(.folder-links) .folder-arrow { grid-area: 1 / 4 / 3 / 5; }
+    .folder-row:has(.folder-links) .folder-names { grid-area: 2 / 2 / 3 / 4; }
+    .folder-row[aria-expanded=false]:has(.folder-links) .folder-title { margin-bottom: 3px; }
+    /* A closed folder previews one whole name. The panel contains the full list. */
+    .folder-index[data-browsing] .folder-copy { grid-template-columns: minmax(0,1fr); }
+    .folder-row :is(.folder-names, .folder-glimpse) {
+      display: grid;
+      grid-template-rows: 1fr;
+      margin: 0;
+      line-height: 1.35;
+      white-space: normal;
+      text-overflow: clip;
+    }
+    .folder-row .folder-names, .folder-group[data-open] .folder-names { height: auto; }
+    .folder-row[aria-expanded=true] :is(.folder-names, .folder-glimpse) { grid-template-rows: 0fr; }
+    .folder-row :is(.folder-names, .folder-glimpse) > span {
+      min-height: 0;
+      overflow: hidden;
+      white-space: normal;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      text-overflow: clip;
+      text-wrap: balance;
+    }
+    .folder-row :is(.folder-names, .folder-glimpse) > span + span { display: none; }
     .folder-arrow { width: 15px; }
     .gallery-scroll { padding-inline: 3px; }
     .folder-index {
@@ -970,6 +1024,7 @@
       padding-inline: 3px;
     }
     .folder-index .folder-row, .folder-group { border-radius: 10px; }
+    .gallery-name { text-wrap: balance; }
     .folder-index[data-browsing] .folder-title { font-size: clamp(14px, 4.3cqi, 18px); }
     .catalogue-projects .gallery-grid[data-summary] { --slot: 53px; --thumb: 29px; }
     .catalogue-projects .gallery-section { margin: 0 6px 6px; padding: 3px; }
@@ -1010,8 +1065,26 @@
       grid-template-columns: repeat(auto-fill, minmax(min(100%,215px),1fr));
     }
     .stack-graph[data-expanded] .gallery-scroll { max-height: max(192px, 100svh - 230px); }
-    .gallery-tools { margin: 1px 0 -7px; gap: .7em; font-size: clamp(12px,3.7cqi,15px); }
-    .gallery-legend { max-width: 34%; overflow-wrap: anywhere; }
+    .gallery-tools {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto auto;
+      gap: 0 .7em;
+      margin: 1px 0 -7px;
+      font-size: clamp(12px,3.7cqi,15px);
+    }
+    .gallery-legend { max-width: none; overflow-wrap: anywhere; }
+    .gallery-tools strong {
+      grid-row: 1;
+      grid-column: 1 / -1;
+      white-space: normal;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+      word-break: keep-all;
+      margin-top: 6px;
+    }
+    /* The list and details already show the title. Hover must not shift the rows. */
+    .stack-graph:not([data-expanded]) .gallery-tools strong { display: none; }
+    .graph-caption strong { overflow-wrap: anywhere; word-break: keep-all; text-wrap: balance; }
     .graph-pager { font-size: 13px; gap: 4px; margin-bottom: 8px; }
     .graph-pager > div { width:100%; gap: 4px; }
     .graph-pager .journey-steps { display:flex; gap: 3px; white-space: nowrap; }
@@ -1061,6 +1134,15 @@
       word-break: keep-all;
     }
     .graph-title strong { max-width: 100%; }
+    .graph-title .project-description {
+      display: block;
+      margin-top: 3px;
+      font-size: clamp(11.5px, 3.45cqi, 15px);
+      line-height: 1.32;
+      font-weight: 490;
+      color: var(--muted);
+      text-wrap: balance;
+    }
     .graph-title svg { display: none; }
     .graph-work[data-current] .graph-title strong { font-weight: 740; color: color-mix(in srgb,var(--art) 70%,#13111e); }
     .graph-title .demo-label { font-size: 11px; gap: 3px; }
@@ -1083,7 +1165,6 @@
     .tech-atlas[data-story] .tech-toolbar:has(.graph-search) button { font-size: clamp(13px,4.1cqi,16px); }
   }
   @container tech-browser (max-width: 515px) {
-    .folder-glimpse { display: none; }
     @media (max-height: 800px) {
       /* Leave space for the other headings on short phones. */
       .stack-graph[data-gallery] {
@@ -1096,18 +1177,18 @@
     }
   }
   @container tech-browser (max-width: 345px) {
-    .graph-head { grid-template-columns: repeat(2, minmax(0,1fr)) 32px; gap: 5px; }
-    .graph-head .graph-undo { width: 32px; }
+    .graph-head { gap: 4px 6px; }
+    .graph-head .graph-picker { column-gap: 6px; }
     .graph-head .gallery-scope { font-size: 11.5px; }
     .graph-head .gallery-scope[data-large] { font-size: 10.5px; }
     .gallery-scope[data-large] button { padding-inline: .25em; }
     .folder-links { font-size: 12px; }
     .folder-heading .folder-title { font-size: 14px; }
     .gallery-tools button { gap: 2px; }
-    .gallery-tools { gap: .45em; }
+    .gallery-tools { column-gap: .45em; }
     .gallery-scope button { padding-inline: .4em; }
     .graph-node .node-name { font-size: 11.5px; padding-inline: 1px; }
-    .graph-title { font-size: clamp(11px,3.9cqi,13px); }
+    .graph-title { font-size: clamp(12px,3.9cqi,13px); }
     .graph-actions { flex-direction: column-reverse; align-items: start; }
     .tech-atlas[data-story] .tech-toolbar:has(.graph-search) .view-picker { min-width: 36px; width: 36px; }
   }
@@ -1123,6 +1204,9 @@
   .folder-row .folder-title { transition: font-size var(--slide), color .2s; }
   .folder-row .folder-names { transition: height var(--slide), opacity .15s; }
   .folder-glimpse { transition: opacity .14s; }
+  @container tech-browser (max-width: 800px) {
+    .folder-row :is(.folder-names, .folder-glimpse) { transition: grid-template-rows var(--slide), opacity .15s; }
+  }
   .folder-index[data-browsing] .folder-row[aria-expanded=false] .folder-glimpse { transition-delay: .12s; }
   .folder-panel .gallery-section { transition: opacity .25s ease-in .04s, transform var(--slide); }
   .folder-group[data-open] .folder-panel .gallery-section { transition: opacity .23s ease-out .03s, transform var(--slide); }

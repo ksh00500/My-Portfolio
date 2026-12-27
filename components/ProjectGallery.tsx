@@ -31,16 +31,14 @@ function FolderRow({ group, lang, matches, active, all, onFolder, open, next, mo
     onClick={() => onFolder(group.key, next)}>
     <ProjectFolder kind={group.key}/>
     <span className="folder-copy">
-      <span className="folder-title">{group[lang]} <b>{total}</b>
-        {!more && <span className="folder-glimpse" aria-hidden="true">
-          {group.preview.slice(0, 2).map(p => projectName(p, lang)).join(" · ")}
-        </span>}
-      </span>
-      {all && <span className="folder-names">{group.preview.map(p =>
-        <span key={p.id} data-hit={(all && matches.has(p.id)) || p.id === active || undefined}>
-          {ko ? p.name.replace(/\s+\((가칭|MUNGSIL)\)$/, "") : projectName(p, lang)}
-        </span>
-      )}</span>}
+      <span className="folder-title">{group[lang]} <b>{total}</b></span>
+      {(all || !more) && <span className={all ? "folder-names" : "folder-glimpse"} aria-hidden="true">
+        {(all ? group.preview : group.preview.slice(0, 2)).map(p =>
+          <span key={p.id} data-hit={(all && matches.has(p.id)) || p.id === active || undefined}>
+            {projectName(p, lang)}
+          </span>
+        )}
+      </span>}
     </span>
     {all && linked > 0 && <span className="folder-links">{ko ? linked + "개 연결" : linked + " linked"}</span>}
     {more > 0 && <span className="folder-more" id={panelId + "-more"}>
