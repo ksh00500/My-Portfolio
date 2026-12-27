@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
-type View = { project: string; skill: string; all: boolean; gallery: boolean; expanded: boolean; order: string[]; folder?: string };
+type View = { project: string; skill: string; all: boolean; gallery: boolean; expanded: boolean; order: string[] };
 const soft = "cubic-bezier(.2,.76,.23,1)";
 const glide = "cubic-bezier(.4,.02,.18,1)";
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -108,7 +108,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
         matches.querySelectorAll(".folder-group").forEach((group, i) => {
           const delay = (rotate ? 105 : 35) + i * 38;
           play(group.querySelector(".folder-row"), enter(0, -5), 290, delay);
-          play(group.querySelector(".match-strip"), [
+          play(group.querySelector(".linked-projects"), [
             { opacity: 0, transform: "translateY(-7px)", clipPath: "inset(0 0 100% 0)" },
             { opacity: 1, transform: "none", clipPath: "inset(0 0 0% 0)" },
           ], 375, delay + 45);
@@ -146,6 +146,6 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       media.removeEventListener("change", cancel);
       cancel();
     };
-  }, [root, view.project, view.skill, view.all, view.gallery, view.expanded, view.folder, view.order.join("\n")]);
+  }, [root, view.project, view.skill, view.all, view.gallery, view.expanded, view.order.join("\n")]);
   return capture;
 }

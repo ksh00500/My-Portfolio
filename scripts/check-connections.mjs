@@ -11,7 +11,7 @@ async function load(name) {
   return import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 }
 const { buildTechAtlas, projectOrbit } = await load("tech-atlas");
-const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack, folderFor, projectFolders, needsWideNames } = await load("stack-connections");
+const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack, folderFor, projectFolders, folderLayout, needsWideNames } = await load("stack-connections");
 
 const records = ids => [...new Set(ids)].map((id, display_order) => ({
   id, slug: id, name: id, display_order,
@@ -122,6 +122,15 @@ assert.equal(team.projects[0].id, "skillmcp");
 assert.equal(needsWideNames([]), false);
 assert.equal(needsWideNames(["SENRO", "뭉실", "Postit Meeting", "프로젝트 모음"]), false);
 assert.equal(needsWideNames(["Research collaboration workspace", "긴 프로젝트 이름을 끝까지 읽을 수 있는지 확인"]), true);
+// Small matches open automatically. Larger groups reveal full rows in place.
+assert.deepEqual(folderLayout(2, 320, false, true), { columns: 2, preview: 0, open: true });
+assert.deepEqual(folderLayout(2, 320, false, true, false), { columns: 2, preview: 0, open: false });
+assert.equal(folderLayout(8, 380, false, false).preview, 0);
+assert.equal(folderLayout(8, 380, false, false, true).open, true);
+assert.equal(folderLayout(8, 580, false, true).open, false);
+for (const [width, wide, columns] of [[320,false,2],[375,false,3],[590,false,4],[340,true,1],[560,true,2]]) {
+  assert.deepEqual(folderLayout(15, width, wide, true, true), {columns, preview:columns, open:true});
+}
 // The performance fixture exists only in this test. No invented public records.
 const many = Array.from({length: 1001}, (_, i) => "item-" + String(i + 1).padStart(4, "0"));
 const full = atlasFor(many.flatMap((name, i) => [[name, "Shared"], [name, "group" + (i % 4)]]));
@@ -133,6 +142,12 @@ for (const count of [21, 33, 57, 128, 129, 1001]) {
   const list = tail.matches.slice(0, count);
   const [one] = projectFolders(list, tail.ids, list.at(-1).id);
   assert.deepEqual(ids(one.projects), many.slice(0, count));
+  for (const width of [265, 360, 600]) {
+    const {preview} = folderLayout(count, width, false, true, true);
+    const row = one.projects.slice(0, preview);
+    const remainder = one.projects.slice(preview);
+    assert.deepEqual(ids([...row, ...remainder]), many.slice(0, count));
+  }
   assert.equal(one.preview.length, 4);
   assert.equal(one.preview[0].id, list.at(-1).id);
   const groups = projectFolders(list.map((p,i) => ({ ...p, project_type: publicProjects[i%19].project_type })), tail.ids, list.at(-1).id);
@@ -151,4 +166,4 @@ assert.equal(projectResults(full, full.projects, "item-1001").items[0].id, focus
 assert.equal(shortStack(last.skills, "8").length, 6);
 assert.ok(ids(shortStack(last.skills, "8")).includes("8"));
 assert.equal(last.skills.length, 9);
-console.log("PASS", atlas.links.length, "direct links, 5 groups, 19 public projects, search and 1001 grouped projects");
+console.log("PASS", atlas.links.length, "direct links, 5 groups, vertical previews, 19 public projects, search and 1001 grouped projects");

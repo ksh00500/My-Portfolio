@@ -6,7 +6,8 @@ export type Pair = NonNullable<ReturnType<typeof projectOrbit>>;
 
 // The opening diagram keeps its short branches until a skill is explicitly chosen.
 export type ProjectScope = "intro" | "matches" | "all";
-type Browsing = { scope: ProjectScope; folder?: FolderKey; folded?: FolderKey[]; order: string[] };
+export type FolderState = Partial<Record<FolderKey, boolean>>;
+type Browsing = { scope: ProjectScope; disclosures?: FolderState; order: string[] };
 export type Visit = Browsing & { project: string; skill: string; target: string; top: number };
 export type ConnectionState = Browsing & { visits: Visit[] };
 
@@ -56,6 +57,13 @@ export function needsWideNames(titles: string[]) {
     for (const ch of title) width += ch.charCodeAt(0) < 128 ? 1 : 2;
     return width > 24;
   }).length >= titles.length / 4;
+}
+
+// Split only after a complete row. The same column count drives both grids.
+export function folderLayout(total: number, width: number, wide: boolean, linked: boolean, override?: boolean) {
+  const columns = wide ? (width >= 460 ? 2 : 1) : width >= 560 ? 4 : width >= 348 ? 3 : 2;
+  const preview = linked && total > columns ? columns : 0;
+  return { columns, preview, open: override ?? (linked && !preview) };
 }
 
 // Keep the clockwise order intact when turning the wheel to a new skill.
