@@ -11,10 +11,19 @@ export type Visit = {
 export type ConnectionState = { visits: Visit[]; order: string[]; all: boolean };
 
 const wheelSize = 7;
-// Keep illustrated branches for small sets. Larger sets share one visual junction.
-export function galleryLayout(count: number) {
-  const dense = count > 20;
-  return { dense, columns: Math.min(8, Math.ceil(Math.sqrt(count))) };
+// A rough line-width estimate lets a catalogue of long Korean or English
+// titles use fewer columns. Wrapping, not the estimate, determines row height.
+export function needsWideNames(titles: string[]) {
+  return titles.length > 0 && titles.filter(title => {
+    let width = 0;
+    for (const ch of title) width += ch.charCodeAt(0) < 128 ? 1 : 2;
+    return width > 24;
+  }).length >= titles.length / 4;
+}
+
+export function galleryLayout(count: number, wide = false) {
+  if (count > 20 || wide) return { dense: true, columns: count > 36 && !wide ? 4 : 3 };
+  return { dense: false, columns: Math.ceil(Math.sqrt(count)) };
 }
 
 // Keep the clockwise order intact when turning the wheel to a new skill.

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
-type View = { project: string; skill: string; all: boolean; gallery: boolean; order: string[] };
+type View = { project: string; skill: string; all: boolean; gallery: boolean; expanded: boolean; order: string[] };
 const soft = "cubic-bezier(.2,.76,.23,1)";
 const glide = "cubic-bezier(.4,.02,.18,1)";
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,6 +43,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
     const project = view.project !== prev.project;
     const skill = view.skill !== prev.skill;
     const scope = view.all !== prev.all;
+    const resize = view.expanded !== prev.expanded;
     const turn = prev.order.indexOf(view.skill);
     const rotate = !project && skill && turn > 0 && prev.order.length === view.order.length;
     const animations: Animation[] = [];
@@ -54,7 +55,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       { opacity: 1, transform: "none" },
     ];
     // The overlay is never queried as a source of controls or announcements.
-    if (rotate || (!skill && !project)) copy.querySelector(".graph-wheel")?.remove();
+    if (resize || rotate || (!skill && !project)) copy.querySelector(".graph-wheel")?.remove();
     if (!skill && !scope) copy.querySelector(".graph-projects")?.remove();
     if (copy.childElementCount) {
       copy.dataset.leaving = "";
@@ -66,7 +67,10 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       out.onfinish = () => copy.remove();
     }
 
-    if (rotate) {
+    if (resize) {
+      if (!view.expanded) play(wheel, enter(compact ? 0 : -12, compact ? -12 : 0, .96), 360, 30);
+      play(canvas.querySelector(".project-gallery"), enter(compact ? 0 : 14, compact ? 12 : 0, .985), 340);
+    } else if (rotate) {
       // Rotate along the ellipse, never across the central artwork. Keep labels upright.
       const n = view.order.length;
       const delta = (turn > n / 2 ? turn - n : turn) * 2 * Math.PI / n;
@@ -97,7 +101,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       play(canvas, [{ marginBottom: margin + deltaHeight + "px" }, { marginBottom: margin + "px" }], 360);
     }
     if (project || scope || view.gallery !== prev.gallery) play(el.querySelector(".graph-foot"), enter(0, 8), 325, 65);
-    if (skill || scope) {
+    if (!resize && (skill || scope)) {
       if (scope || !view.all) {
         play(canvas.querySelector(".project-gallery"), enter(compact ? 0 : 12, compact ? 10 : 0, .98), 395, 45);
       }
@@ -130,6 +134,6 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       media.removeEventListener("change", cancel);
       cancel();
     };
-  }, [root, view.project, view.skill, view.all, view.gallery, view.order.join("\n")]);
+  }, [root, view.project, view.skill, view.all, view.gallery, view.expanded, view.order.join("\n")]);
   return capture;
 }

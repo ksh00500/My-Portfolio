@@ -11,7 +11,7 @@ async function load(name) {
   return import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 }
 const { buildTechAtlas, projectOrbit } = await load("tech-atlas");
-const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack, galleryLayout } = await load("stack-connections");
+const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack, galleryLayout, needsWideNames } = await load("stack-connections");
 
 const records = ids => [...new Set(ids)].map((id, display_order) => ({
   id, slug: id, name: id, display_order,
@@ -81,9 +81,13 @@ assert.equal(projectsUsing(atlas, senro).gallery, false);
 assert.equal(projectsUsing(atlas, senro, true).gallery, true);
 assert.equal(projectsUsing(atlas, senro, true).ids.size, 4);
 for (const [count, columns, dense] of [[5,3,false], [9,3,false], [10,4,false], [19,5,false],
-  [20,5,false], [21,5,true], [36,6,true], [57,8,true], [1001,8,true]]) {
+  [20,5,false], [21,3,true], [36,3,true], [37,4,true], [57,4,true], [1001,4,true]]) {
   assert.deepEqual(galleryLayout(count), { columns, dense });
 }
+assert.equal(needsWideNames([]), false);
+assert.equal(needsWideNames(["SENRO", "뭉실", "Postit Meeting", "프로젝트 모음"]), false);
+assert.equal(needsWideNames(["Research collaboration workspace", "긴 프로젝트 이름을 끝까지 읽을 수 있는지 확인"]), true);
+assert.deepEqual(galleryLayout(57, true), { dense: true, columns: 3 });
 // The performance fixture exists only in this test. No invented public records.
 const many = Array.from({length: 1001}, (_, i) => "item-" + String(i + 1).padStart(4, "0"));
 const full = atlasFor(many.flatMap((name, i) => [[name, "Shared"], [name, "group" + (i % 4)]]));
@@ -91,6 +95,11 @@ const focused = projectOrbit(full, many.at(-1), "Shared", false);
 const tail = projectsUsing(full, focused);
 assert.deepEqual(ids(tail.matches), many);
 assert.equal(tail.ids.size, 1001);
+for (const count of [21, 33, 57, 128, 129, 1001]) {
+  const { columns } = galleryLayout(count);
+  assert.ok(columns <= 4, "Leave room for the title beside every icon");
+  assert.deepEqual(tail.matches.slice(0, count).map(p => p.name), many.slice(0, count));
+}
 assert.ok(tail.ids.has(focused.project.id));
 assert.deepEqual(tail.items, []);
 const scope = projectsUsing(full, projectOrbit(full, many[1], "group1", false)).matches;

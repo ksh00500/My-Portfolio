@@ -38,15 +38,15 @@ export function ProjectLink({ project, lang, note }: {
   );
 }
 
-export function ProjectCover({ project }: { project: Project }) {
+export function ProjectCover({ project, small }: { project: Project; small?: boolean }) {
   const cover = covers.get(project.slug);
   if (!cover && !hasArtwork(project.slug)) {
     const name = project.name.trim() || project.slug;
-    const label = name.match(/\d{2,3}$/)?.[0] ?? Array.from(name).slice(0, 2).join("").toUpperCase();
+    const label = small ? Array.from(name)[0]?.toUpperCase() : name.match(/\d{2,3}$/)?.[0] ?? Array.from(name).slice(0, 2).join("").toUpperCase();
     return <span className="skill-cover" data-cover="initials" aria-hidden="true"
       style={{ "--ink-tile": projectInk(project.slug) } as CSSProperties}>
       <svg viewBox="0 0 64 64" width="100%" height="100%">
-        <text x="32" y="42" fontSize={label.length > 2 ? 23 : 28} textAnchor="middle" fontWeight="670">{label}</text>
+        <text x="32" y="42" fontSize={small ? 36 : label.length > 2 ? 23 : 28} textAnchor="middle" fontWeight="670">{label}</text>
       </svg>
     </span>;
   }

@@ -56,20 +56,31 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   const stackCount = ko ? `스택 ${skills.length}개` : `${skills.length} skill${skills.length === 1 ? "" : "s"}`;
   const workCount = ko ? `프로젝트 ${group.total}개` : `${group.total} project${group.total === 1 ? "" : "s"}`;
   const label = ko ? "프로젝트 상세" : "Project details";
-  const current = { project: project.id, skill: skill.id, all, gallery: group.gallery, order: wheel.slots.map(t => t.id) };
+  const [expanded, setExpanded] = useState(false);
+  const current = { project: project.id, skill: skill.id, all, expanded, gallery: group.gallery, order: wheel.slots.map(t => t.id) };
   const activeIndex = group.items.findIndex(item => item.project.id === project.id);
 
   const capture = useConnectionMotion(root, current);
   const [finder, setFinder] = useState<Scope | null>(null);
+  function toggleGallery() {
+    capture();
+    pending.current = "selection";
+    setExpanded(!expanded);
+  }
   function setScope(showAll: boolean) {
     if (all === showAll) return;
     capture();
     pending.current = "selection";
+    if (!showAll && group.total <= 4) setExpanded(false);
     choose({ project: project.id, skill: skill.id, connection: { visits, order: current.order, all: showAll } });
   }
   function next(pair: { project?: string; skill?: string }) {
-    if (pair.project === project.id && pair.skill === skill.id) return;
+    if (pair.project === project.id && pair.skill === skill.id) {
+      if (expanded) toggleGallery();
+      return;
+    }
     capture();
+    setExpanded(false);
     const target = document.activeElement?.closest<HTMLElement>("[data-point]");
     const visit = { ...current, target: target?.dataset.point ?? "", top: target?.getBoundingClientRect().top ?? 0 };
     pending.current = "selection";
@@ -89,6 +100,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     const last = visits.at(-1);
     if (!last) return;
     capture();
+    setExpanded(false);
     pending.current = last;
     choose({ project: last.project, skill: last.skill,
       connection: { all: last.all, visits: visits.slice(0, -1), order: last.order } });
@@ -141,13 +153,14 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
       const box = document.activeElement.getBoundingClientRect();
       if (box.top < 74 || box.bottom > window.innerHeight) document.activeElement.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
-  }, [choice]);
+  }, [choice, expanded]);
 
   function keyboard(e: KeyboardEvent<HTMLDivElement>) {
     if (finder || e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "Escape" && visits.length) {
+    if (e.key === "Escape" && (expanded || visits.length)) {
       e.preventDefault();
-      undo();
+      if (expanded) toggleGallery();
+      else undo();
       return;
     }
     const target = e.target as HTMLElement;
@@ -155,10 +168,14 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     if (!type || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
     const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-cycle="' + CSS.escape(type) + '"]')];
     const pos = buttons.indexOf(target as HTMLButtonElement);
-    const columns = Number(target.parentElement?.dataset.columns) || 1;
+    const parent = target.parentElement;
+    const columns = parent?.classList.contains("gallery-grid")
+      ? getComputedStyle(parent).gridTemplateColumns.split(" ").length : 1;
     const distance = ["ArrowUp", "ArrowDown"].includes(e.key) ? columns : 1;
     const step = ["ArrowRight", "ArrowDown"].includes(e.key) ? distance : -distance;
-    const n = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1 : (pos + step + buttons.length) % buttons.length;
+    const n = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1
+      : columns > 1 ? Math.max(0, Math.min(pos + step, buttons.length - 1))
+      : (pos + step + buttons.length) % buttons.length;
     e.preventDefault();
     if (columns > 1) {
       buttons[pos].tabIndex = -1;
@@ -169,7 +186,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
 
   const recordOnly = ko ? "이력 보기" : "View record";
   return (
-    <div className="stack-graph" ref={root} data-gallery={group.gallery || undefined}
+    <div className="stack-graph" ref={root} data-gallery={group.gallery || undefined} data-expanded={expanded || undefined}
       style={{ "--source": skillInk(skill.name), "--primary-art": projectInk(project.slug) } as CSSProperties} onKeyDown={keyboard} tabIndex={-1}
       role="group" aria-label={ko ? "프로젝트와 기술 연결도" : "Project and stack connections"}>
       <div className="graph-head">
@@ -232,7 +249,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
         <ConnectionPaths items={group.gallery ? [{project}] : group.items} active={group.gallery ? 0 : activeIndex} />
         {group.gallery ? <ProjectGallery id={id + "-matches"} lang={lang} atlas={atlas} data={data}
           projects={all ? atlas.projects : group.matches} matches={group.ids} all={all}
-          onPick={changeProject} onFind={() => setFinder(all ? "all" : "related")} />
+          expanded={expanded} onExpand={toggleGallery} onPick={changeProject} onFind={() => setFinder(all ? "all" : "related")} />
         : <div className="graph-projects" id={id + "-matches"} role="group"
           aria-label={ko ? `${skill.name} 사용 프로젝트` : `Projects using ${skill.name}`}>
           {group.items.map(({ project: p, skills: stack }, i) => {
@@ -266,7 +283,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
           })}
         </div>}
       </div>
-      {wheel.pages > 1 && <div className="graph-pager">
+      {!expanded && wheel.pages > 1 && <div className="graph-pager">
         <div>
           <span>{ko ? "스택" : "Stack"}</span>
           <Steps labels={ko ? ["이전 스택 묶음", "다음 스택 묶음"] : ["Previous skills", "Next skills"]}

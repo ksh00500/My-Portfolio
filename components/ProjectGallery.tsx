@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { projectName } from "@/lib/presentation";
-import { galleryLayout, type Atlas, type Pair } from "@/lib/stack-connections";
+import { galleryLayout, needsWideNames, type Atlas, type Pair } from "@/lib/stack-connections";
 import type { Locale } from "@/lib/types";
 import { compact } from "./SkillJourneys";
 import { ProjectCover } from "./SkillProject";
@@ -8,39 +8,50 @@ import { ProjectCover } from "./SkillProject";
 type Props = {
   id: string; lang: Locale; atlas: Atlas; data: Pair;
   projects: Atlas["projects"]; matches: Set<string>; all: boolean;
+  expanded: boolean; onExpand: () => void;
   onPick: (id: string) => void; onFind: () => void;
 };
 
-// Retain a real, named button for each project so End, arrow navigation
-// and assistive technology work even when its artwork is far offscreen.
-function useArtworkWindow(count: number, columns: number, dense: boolean) {
+// All names and keyboard targets stay in the document. Only defer the
+// artwork in long lists. Measure the visible fraction, since a wider layout
+// can fit more columns and full names can span multiple lines.
+function useArtworkWindow(count: number, expanded: boolean) {
   const grid = useRef<HTMLDivElement>(null);
-  const [row, setRow] = useState(0);
-  const rows = dense ? 8 : 4;
+  const [range, setRange] = useState({ start: 0, end: 128 });
   useLayoutEffect(() => {
     const area = grid.current!;
     if (count <= 128) return;
-    const total = Math.ceil(count / columns);
-    const update = () => setRow(Math.floor(total * area.scrollTop / area.scrollHeight));
+    function update() {
+      const perPixel = count / Math.max(1, area.scrollHeight);
+      const visible = Math.max(32, Math.ceil(perPixel * area.clientHeight));
+      const top = Math.floor(area.scrollTop * perPixel / 16) * 16;
+      setRange(old => {
+        const start = top - visible, end = top + visible * 2 + 16;
+        return old.start === start && old.end === end ? old : { start, end };
+      });
+    }
     update();
+    const resize = new ResizeObserver(update);
+    resize.observe(area);
     area.addEventListener("scroll", update, { passive: true });
-    return () => area.removeEventListener("scroll", update);
-  }, [count, columns, dense]);
-  return { grid, start: count <= 128 ? 0 : (row - rows) * columns,
-    end: count <= 128 ? count : (row + 2 * rows + 1) * columns };
+    return () => {
+      resize.disconnect();
+      area.removeEventListener("scroll", update);
+    };
+  }, [count, expanded]);
+  return { grid, start: count <= 128 ? 0 : range.start, end: count <= 128 ? count : range.end };
 }
 
-export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, onPick, onFind }: Props) {
+export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, expanded, onExpand, onPick, onFind }: Props) {
   const ko = lang === "ko";
   const { project, skill } = data;
-  const [names, setNames] = useState(false);
   const [preview, setPreview] = useState<Atlas["projects"][number] | null>(null);
   const inspect = preview ?? project;
   const linkedToSkill = matches.has(inspect.id);
-  const layout = galleryLayout(projects.length);
-  const dense = layout.dense && !names;
-  const columns = dense ? layout.columns : Math.min(5, layout.columns);
-  const { grid, start, end } = useArtworkWindow(projects.length, columns, dense);
+  const wide = useMemo(() => needsWideNames(projects.map(p => projectName(p, lang))), [projects, lang]);
+  const { dense, columns } = galleryLayout(projects.length, wide);
+  const rows = dense || expanded;
+  const { grid, start, end } = useArtworkWindow(projects.length, expanded);
   const skillName = compact(skill);
   const label = all ? ko ? "전체 프로젝트" : "All projects"
     : ko ? skillName + " 사용 프로젝트" : "Projects using " + skillName;
@@ -63,11 +74,11 @@ export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, 
     const resize = new ResizeObserver(reveal);
     resize.observe(area);
     return () => resize.disconnect();
-  }, [project.id, skill.id, columns, all, dense, grid]);
+  }, [project.id, skill.id, columns, all, expanded, grid]);
 
   const tiles = useMemo(() => projects.map((p, i) => {
     const title = projectName(p, lang);
-    const short = ko ? (title.replace(/\s+\((가칭|MUNGSIL)\)$/, "")
+    const short = !rows && ko ? (title.replace(/\s+\((가칭|MUNGSIL)\)$/, "")
       .replace(/^개인 포트폴리오 사이트$/, "개인 포트폴리오")
       .replace(/^포트폴리오 AWS 고도화$/, "AWS 고도화")) : title;
     const current = project.id === p.id;
@@ -80,24 +91,22 @@ export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, 
       data-point={"project:" + p.id} data-match={match || undefined}
       aria-describedby={all && match ? id + "-legend" : undefined}
       tabIndex={current ? 0 : -1}
-      onPointerEnter={e => { if (e.pointerType === "mouse") setPreview(p); }}
+      onPointerMove={e => { if (e.pointerType === "mouse") setPreview(p); }}
       onFocus={e => { if (e.currentTarget.matches(":focus-visible")) setPreview(p); }}
       data-index={i}>
-      {(current || (i >= start && i < end)) && <>
-        <span className="gallery-icon">
-          <ProjectCover project={p} />
-          {current && <svg viewBox="0 0 16 16" aria-hidden="true" width="16" height="16">
-            <path d="M4 8l2.6 2.6L12 5.3" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>}
-        </span>
-        {!dense && <span className="gallery-name">{short}</span>}
-      </>}
+      <span className="gallery-icon">
+        {(current || (i >= start && i < end)) && <ProjectCover project={p} small={rows} />}
+        {current && <svg viewBox="0 0 16 16" aria-hidden="true" width="16" height="16">
+          <path d="M4 8l2.6 2.6L12 5.3" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>}
+      </span>
+      <span className="gallery-name">{short}</span>
     </button>;
-  }), [projects, project.id, lang, matches, atlas, ko, all, id, dense, start, end]);
+  }), [projects, project.id, lang, matches, atlas, ko, all, id, rows, start, end]);
 
   return <div className="project-gallery" id={id} role="group" aria-label={label} data-all={all || undefined}>
-    <div className="gallery-grid" data-dense={dense || undefined} ref={grid}
-      data-columns={columns} style={{ "--cols": columns } as CSSProperties}
+    <div className="gallery-grid" id={id + "-tiles"} data-rows={rows || undefined} data-wide={wide || undefined} ref={grid}
+      style={{ "--cols": columns } as CSSProperties}
       onPointerLeave={() => setPreview(null)} onBlur={() => setPreview(null)}
       onClick={event => {
         const tile = (event.target as Element).closest<HTMLButtonElement>("button[data-index]");
@@ -114,12 +123,14 @@ export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, 
           : ko ? skillName + " 연결 없음" : "No " + skillName + " link"}
       </span>
       <strong>{projectName(inspect, lang)}</strong>
-      {layout.dense && <button type="button" aria-pressed={names} onClick={() => setNames(!names)}>
-        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-          <path d="M3 5h1m3 0h10M3 10h1m3 0h10M3 15h1m3 0h10"/>
+      <button type="button" data-point="expand" aria-expanded={expanded} aria-controls={id + "-tiles"}
+        onClick={() => { setPreview(null); onExpand(); }}>
+        <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.7"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={expanded ? "M2 7h5V2M7 7 2 2m16 11h-5v5m0-5 5 5" : "M3 8V3h5m9 9v5h-5M3 3l5 5m9 9-5-5"} />
         </svg>
-        {ko ? "이름" : "Names"}
-      </button>}
+        {expanded ? ko ? "접기" : "Collapse" : ko ? "펼치기" : "Expand"}
+      </button>
       <button type="button" onClick={onFind} aria-haspopup="dialog" data-point="find">
         <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
           <circle cx="8" cy="8" r="5.75"/><path d="m12.5 12.5 5 5"/>
