@@ -5,13 +5,17 @@ export type Atlas = ReturnType<typeof buildTechAtlas>;
 export type Pair = NonNullable<ReturnType<typeof projectOrbit>>;
 
 export type Visit = {
-  project: string; skill: string; page: number; order: string[];
+  project: string; skill: string; all: boolean; order: string[];
   target: string; top: number;
 };
-export type ConnectionState = { visits: Visit[]; order: string[] };
+export type ConnectionState = { visits: Visit[]; order: string[]; all: boolean };
 
 const wheelSize = 7;
-const projectsPerPage = 4;
+// Keep illustrated branches for small sets. Larger sets share one visual junction.
+export function galleryLayout(count: number) {
+  const dense = count > 20;
+  return { dense, columns: Math.min(8, Math.ceil(Math.sqrt(count))) };
+}
 
 // Keep the clockwise order intact when turning the wheel to a new skill.
 export function wheelFor(data: Pair, previous: string[] = []) {
@@ -40,18 +44,16 @@ export function followSkill(pair: Pair, skill: Technology) {
   };
 }
 
-export function projectsUsing(atlas: Atlas, data: Pair, requestedPage?: number) {
+export function projectsUsing(atlas: Atlas, data: Pair, all = false) {
   const ids = new Set(atlas.byTech.get(data.skill.id)?.map(link => link.projectId));
   const matches = atlas.projects.filter(project => ids.has(project.id));
-  const pages = Math.ceil(matches.length / projectsPerPage);
-  const selected = Math.floor(matches.indexOf(data.project) / projectsPerPage);
-  const page = Math.max(0, Math.min(requestedPage ?? selected, pages - 1));
-  const items = matches.slice(page * projectsPerPage, (page + 1) * projectsPerPage).map(project => {
+  const gallery = all || matches.length > 4;
+  // The gallery only needs membership. Avoid rebuilding every project's mini-stack.
+  const items = gallery ? [] : matches.map(project => {
     const linked = new Set(atlas.byProject.get(project.id)?.map(link => link.technologyId));
     return { project, skills: atlas.techs.filter(t => linked.has(t.id)) };
   });
-  return { items, page, pages, selected, matches, total: matches.length,
-    start: page * projectsPerPage + 1, end: page * projectsPerPage + items.length };
+  return { gallery, items, ids, matches, total: matches.length };
 }
 
 // Coordinates are relative to the wheel, independently of viewport size.
@@ -72,7 +74,7 @@ export function shortStack(stack: Technology[], current: string) {
 }
 
 /** Match a public title, alternate language or explicit technology, including multi-word queries. */
-export function projectResults(atlas: Atlas, projects: Atlas["projects"], query: string, index: number) {
+export function projectResults(atlas: Atlas, projects: Atlas["projects"], query: string) {
   const words = query.normalize("NFC").toLowerCase().trim().split(/\s+/).filter(Boolean);
   const names = new Map(atlas.techs.map(t => [t.id, t.name]));
   const list = !words.length ? projects : projects.filter(p => {
@@ -80,7 +82,5 @@ export function projectResults(atlas: Atlas, projects: Atlas["projects"], query:
     const text = [p.name, p.name_en, p.slug, ...(stack ?? [])].join(" ").normalize("NFC").toLowerCase();
     return words.every(word => text.includes(word));
   });
-  const pages = Math.ceil(list.length / 6);
-  const page = Math.max(0, Math.min(index, pages - 1));
-  return { items: list.slice(page * 6, page * 6 + 6), total: list.length, pages, page };
+  return { items: list, total: list.length };
 }

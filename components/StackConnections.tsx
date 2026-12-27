@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type Keyb
 import { followSkill, projectsUsing, shortStack, wheelFor, wheelPoint, type Atlas, type Pair, type Visit } from "@/lib/stack-connections";
 import { projectName, statusLabel } from "@/lib/presentation";
 import { projectExamples } from "@/lib/project-examples";
-import { projectSummary, type Locale, type Project, type Technology } from "@/lib/types";
+import { projectSummary, type Locale, type Technology } from "@/lib/types";
 import type { Directory, DirectoryEntry } from "@/lib/portfolio-directory";
 import { projectRole } from "./ProjectCard";
 import { ProjectCover } from "./SkillProject";
@@ -13,6 +13,7 @@ import { SkillIcon } from "./SkillBead";
 import { compact, Demo, Picker, Steps, type OrbitChoice } from "./SkillJourneys";
 import { ArrowRight } from "./ArrowRight";
 import { ConnectionPaths, projectInk, skillInk } from "./ConnectionPaths";
+import { ProjectGallery } from "./ProjectGallery";
 import { ProjectFinder, type Scope } from "./ProjectFinder";
 import { useConnectionMotion } from "./useConnectionMotion";
 
@@ -44,9 +45,9 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   const root = useRef<HTMLDivElement>(null);
   const pending = useRef<Visit | "selection" | null>(null);
   const { project, skill, options, index, skills, note } = data;
-  const { visits = [], order = [] } = choice.connection ?? {};
+  const { visits = [], order = [], all = false } = choice.connection ?? {};
   const wheel = wheelFor(data, order);
-  const group = projectsUsing(atlas, data, choice.page);
+  const group = projectsUsing(atlas, data, all);
   const name = projectName(project, lang);
   const role = projectRole(project, lang);
   const contribution = note || (!ko && project.key_contributions_en) || project.key_contributions || projectSummary(project, lang);
@@ -55,27 +56,25 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   const stackCount = ko ? `스택 ${skills.length}개` : `${skills.length} skill${skills.length === 1 ? "" : "s"}`;
   const workCount = ko ? `프로젝트 ${group.total}개` : `${group.total} project${group.total === 1 ? "" : "s"}`;
   const label = ko ? "프로젝트 상세" : "Project details";
-  const current = { project: project.id, skill: skill.id, page: group.page, order: wheel.slots.map(t => t.id) };
+  const current = { project: project.id, skill: skill.id, all, gallery: group.gallery, order: wheel.slots.map(t => t.id) };
   const activeIndex = group.items.findIndex(item => item.project.id === project.id);
 
   const capture = useConnectionMotion(root, current);
   const [finder, setFinder] = useState<Scope | null>(null);
-  const touch = useRef<{ x: number; y: number } | null>(null);
-  const suppressTap = useRef(0);
-  const range = (group.start === group.end ? group.end : group.start + "–" + group.end) + " / " + group.total;
-  function turnPage(page: number) {
-    if (group.page === page) return;
+  function setScope(showAll: boolean) {
+    if (all === showAll) return;
     capture();
-    choose({ ...choice, page });
+    pending.current = "selection";
+    choose({ project: project.id, skill: skill.id, connection: { visits, order: current.order, all: showAll } });
   }
   function next(pair: { project?: string; skill?: string }) {
-    if (pair.project === project.id && pair.skill === skill.id) return turnPage(group.selected);
+    if (pair.project === project.id && pair.skill === skill.id) return;
     capture();
     const target = document.activeElement?.closest<HTMLElement>("[data-point]");
     const visit = { ...current, target: target?.dataset.point ?? "", top: target?.getBoundingClientRect().top ?? 0 };
     pending.current = "selection";
     choose({ ...pair, connection: {
-      visits: [...visits, visit].slice(-12), order: pair.project === project.id ? current.order : [],
+      all, visits: [...visits, visit].slice(-12), order: pair.project === project.id ? current.order : [],
     } });
   }
   function changeProject(projectId: string) {
@@ -91,8 +90,8 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     if (!last) return;
     capture();
     pending.current = last;
-    choose({ project: last.project, skill: last.skill, page: last.page,
-      connection: { visits: visits.slice(0, -1), order: last.order } });
+    choose({ project: last.project, skill: last.skill,
+      connection: { all: last.all, visits: visits.slice(0, -1), order: last.order } });
   }
   useLayoutEffect(() => {
     const task = pending.current, el = root.current;
@@ -115,6 +114,23 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     }
     const scene = el.querySelector<HTMLElement>(".graph-canvas");
     if (!scene) return;
+    // A centred wheel can put the project/skill menus behind the sticky nav.
+    // Keep the menus and every visible row together whenever they fit.
+    const grid = scene.querySelector<HTMLElement>(".gallery-grid");
+    const menus = el.querySelector<HTMLElement>(".graph-head");
+    if (grid && menus) {
+      const safe = Math.max(0, document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0) + 8;
+      const top = menus.getBoundingClientRect().top;
+      const limit = window.innerHeight - 8;
+      const end = scene.getBoundingClientRect().bottom;
+      const bottom = end - top <= limit - safe ? end : grid.getBoundingClientRect().bottom;
+      if (bottom - top <= limit - safe) {
+        if (top < safe || bottom > limit) {
+          window.scrollBy({ top: top - safe, behavior: "instant" });
+        }
+        return;
+      }
+    }
     const rect = scene.getBoundingClientRect();
     const head = el.getBoundingClientRect().top;
     if (rect.bottom - head < window.innerHeight - 110 && (head < 82 || rect.bottom > window.innerHeight - 12)) {
@@ -139,29 +155,32 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     if (!type || !["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
     const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-cycle="' + CSS.escape(type) + '"]')];
     const pos = buttons.indexOf(target as HTMLButtonElement);
-    const step = ["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1;
+    const columns = Number(target.parentElement?.dataset.columns) || 1;
+    const distance = ["ArrowUp", "ArrowDown"].includes(e.key) ? columns : 1;
+    const step = ["ArrowRight", "ArrowDown"].includes(e.key) ? distance : -distance;
     const n = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1 : (pos + step + buttons.length) % buttons.length;
     e.preventDefault();
+    if (columns > 1) {
+      buttons[pos].tabIndex = -1;
+      buttons[n].tabIndex = 0;
+    }
     buttons[n].focus();
   }
 
   const recordOnly = ko ? "이력 보기" : "View record";
   return (
-    <div className="stack-graph" ref={root}
+    <div className="stack-graph" ref={root} data-gallery={group.gallery || undefined}
       style={{ "--source": skillInk(skill.name), "--primary-art": projectInk(project.slug) } as CSSProperties} onKeyDown={keyboard} tabIndex={-1}
       role="group" aria-label={ko ? "프로젝트와 기술 연결도" : "Project and stack connections"}>
       <div className="graph-head">
         <div className="graph-picker project-picker">
           <h3 data-point="project-menu">
-            {atlas.projects.length > 24 ? <button type="button" aria-haspopup="dialog" className="project-lookup"
+            <button type="button" aria-describedby={id + "-stack"} aria-haspopup="dialog" className="project-lookup"
               onClick={() => setFinder("all")} aria-label={(ko ? "프로젝트 선택 " : "Choose project ") + name}>
               <span>{name}</span><svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
                 <path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
               </svg>
-            </button> : <Picker label={ko ? "프로젝트 선택" : "Choose project"} selected={project.id}
-              onChange={changeProject} description={id + "-stack"}
-              items={atlas.projects.map(p => ({ id: p.id, name: projectName(p, lang) +
-                (atlas.byProject.get(p.id)?.length ? "" : " · " + recordOnly) }))} />}
+            </button>
           </h3>
           <span id={id + "-stack"}>{stackCount}</span>
           <Steps labels={ko ? ["이전 프로젝트", "다음 프로젝트"] : ["Previous project", "Next project"]}
@@ -174,14 +193,18 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
               items={atlas.techs.map(t => ({ id: t.id, short: compact(t), name: t.name +
                 (atlas.byTech.get(t.id)?.length ? "" : " · " + recordOnly) }))} />
           </h3>
-          <button type="button" id={id + "-works"} data-point="related" className="flow-count"
-            aria-label={ko ? compact(skill) + " 사용 프로젝트 찾기 " + group.total + "개" : "Find projects using " + compact(skill) + " (" + group.total + ")"}
-            aria-haspopup="dialog" onClick={() => setFinder("related")}>
-            {workCount}
-            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-              <circle cx="8" cy="8" r="5.75"/><path d="m12.5 12.5 5 5"/>
-            </svg>
-          </button>
+          <div className="gallery-scope" data-large={atlas.projects.length >= 100 || undefined} role="group" aria-label={ko ? "프로젝트 범위" : "Project scope"}>
+            <button type="button" aria-pressed={!all} id={id + "-works"}
+              aria-label={ko ? "연결 프로젝트 " + group.total + "개" : "Linked projects " + group.total}
+              onClick={() => setScope(false)}>
+              {ko ? "연결" : "Linked"} <b>{group.total}</b>
+            </button>
+            <button type="button" aria-pressed={all}
+              aria-label={ko ? "전체 프로젝트 " + atlas.projects.length + "개" : "All projects " + atlas.projects.length}
+              onClick={() => setScope(true)}>
+              {ko ? "전체" : "All"} <b>{atlas.projects.length}</b>
+            </button>
+          </div>
         </div>
         {visits.length > 0 && <button type="button" className="graph-undo" onClick={undo}
           aria-label={ko ? "이전 선택으로 돌아가기" : "Previous selection"}>
@@ -206,26 +229,11 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
             </button>
           ))}
         </div>
-        <ConnectionPaths items={group.items} active={activeIndex} />
-        <div className="graph-projects" id={id + "-matches"} role="group" data-paged={group.pages > 1 || undefined}
-          onTouchStart={e => {
-            const t = e.touches[0];
-            touch.current = group.pages > 1 && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
-          }}
-          onTouchCancel={() => { touch.current = null; }}
-          onTouchEnd={e => {
-            const start = touch.current;
-            touch.current = null;
-            if (!start || e.touches.length) return;
-            const t = e.changedTouches[0];
-            const dx = t.clientX - start.x;
-            if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(t.clientY - start.y) * 1.6) return;
-            suppressTap.current = performance.now() + 350;
-            turnPage((group.page + (dx < 0 ? 1 : -1) + group.pages) % group.pages);
-          }}
-          onClickCapture={e => {
-            if (e.detail && performance.now() < suppressTap.current) { e.preventDefault(); e.stopPropagation(); }
-          }}
+        <ConnectionPaths items={group.gallery ? [{project}] : group.items} active={group.gallery ? 0 : activeIndex} />
+        {group.gallery ? <ProjectGallery id={id + "-matches"} lang={lang} atlas={atlas} data={data}
+          projects={all ? atlas.projects : group.matches} matches={group.ids} all={all}
+          onPick={changeProject} onFind={() => setFinder(all ? "all" : "related")} />
+        : <div className="graph-projects" id={id + "-matches"} role="group"
           aria-label={ko ? `${skill.name} 사용 프로젝트` : `Projects using ${skill.name}`}>
           {group.items.map(({ project: p, skills: stack }, i) => {
             const title = projectName(p, lang), selected = p.id === project.id;
@@ -256,21 +264,14 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
               </div>
             </div>;
           })}
-        </div>
+        </div>}
       </div>
-      {(wheel.pages > 1 || group.pages > 1) && <div className="graph-pager">
-        {wheel.pages > 1 && <div>
+      {wheel.pages > 1 && <div className="graph-pager">
+        <div>
           <span>{ko ? "스택" : "Stack"}</span>
           <Steps labels={ko ? ["이전 스택 묶음", "다음 스택 묶음"] : ["Previous skills", "Next skills"]}
             index={wheel.page} length={wheel.pages} onPick={i => changeSkill(wheel.first(i))} />
-        </div>}
-        {group.pages > 1 && <div className="flow-pages">
-          <button type="button" onClick={() => setFinder("related")} data-point="find" aria-haspopup="dialog">
-            {ko ? "프로젝트 찾기" : "Find projects"} <span>{range}</span>
-          </button>
-          <Steps labels={ko ? ["이전 관련 프로젝트", "다음 관련 프로젝트"] : ["Previous matches", "Next matches"]}
-            index={group.page} length={group.pages} onPick={turnPage} />
-        </div>}
+        </div>
       </div>}
       <div className="graph-foot">
         <div>
@@ -290,7 +291,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
           </Link>
         </div>
       </div>
-      <span className="skill-announcement" role="status">{name} · {stackCount} · {skill.name} · {workCount}{group.pages > 1 ? " · " + range : ""}</span>
+      <span className="skill-announcement" role="status">{name} · {stackCount} · {skill.name} · {workCount}{all && (ko ? " · 전체 보기" : " · All projects")}</span>
       {finder && <ProjectFinder atlas={atlas} data={data} matches={group.matches} initial={finder}
         lang={lang} onPick={changeProject} onClose={() => setFinder(null)} />}
     </div>

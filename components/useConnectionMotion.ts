@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
-type View = { project: string; skill: string; page: number; order: string[] };
+type View = { project: string; skill: string; all: boolean; gallery: boolean; order: string[] };
 const soft = "cubic-bezier(.2,.76,.23,1)";
 const glide = "cubic-bezier(.4,.02,.18,1)";
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -8,15 +8,19 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 /** Animate the live controls. A short-lived, inert copy holds only outgoing artwork.
  * Measurements are local to the canvas, so keyboard scrolling doesn't skew the path. */
 export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view: View) {
-  const before = useRef<{ view: View; copy: HTMLElement } | null>(null);
+  const before = useRef<{ view: View; copy: HTMLElement; height: number } | null>(null);
   const stop = useRef<() => void>(() => {});
   function capture() {
     stop.current();
     before.current = null;
     const canvas = root.current?.querySelector<HTMLElement>(".graph-canvas");
     if (!canvas || !canvas.animate || reduced()) return;
-    const copy = canvas.cloneNode(true) as HTMLElement;
-    copy.querySelector(".graph-branches")?.remove();
+    const copy = canvas.cloneNode(false) as HTMLElement;
+    // Only the wheel and small branch rows need an outgoing layer. Never
+    // duplicate the entire project catalogue, even during rapid selections.
+    for (const area of canvas.querySelectorAll(".graph-wheel,.graph-projects")) {
+      copy.append(area.cloneNode(true));
+    }
     copy.inert = true;
     copy.setAttribute("aria-hidden", "true");
     copy.querySelectorAll("[id], [data-point], [data-cycle]").forEach(el => {
@@ -24,7 +28,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       el.removeAttribute("data-point");
       el.removeAttribute("data-cycle");
     });
-    before.current = { view, copy };
+    before.current = { view, copy, height: canvas.offsetHeight };
   }
 
   useLayoutEffect(() => {
@@ -38,7 +42,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
     const compact = getComputedStyle(canvas).gridTemplateRows.split(" ").length > 1;
     const project = view.project !== prev.project;
     const skill = view.skill !== prev.skill;
-    const page = !skill && view.page !== prev.page;
+    const scope = view.all !== prev.all;
     const turn = prev.order.indexOf(view.skill);
     const rotate = !project && skill && turn > 0 && prev.order.length === view.order.length;
     const animations: Animation[] = [];
@@ -51,7 +55,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
     ];
     // The overlay is never queried as a source of controls or announcements.
     if (rotate || (!skill && !project)) copy.querySelector(".graph-wheel")?.remove();
-    if (!skill && !page) copy.querySelector(".graph-projects")?.remove();
+    if (!skill && !scope) copy.querySelector(".graph-projects")?.remove();
     if (copy.childElementCount) {
       copy.dataset.leaving = "";
       copy.style.top = canvas.offsetTop + "px";
@@ -85,21 +89,31 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
         play(node, enter(0, 9, .83), 360, 64 + i * 22);
       });
     }
-    if (project) play(el.querySelector(".graph-foot"), enter(0, 8), 325, 65);
-    if (skill || page) {
-      const sign = page && view.page < prev.page ? -1 : 1;
+    // Reserve the outgoing height during a collapse so the content below
+    // doesn't jump over the grid when switching back to individual branches.
+    const deltaHeight = last.height - canvas.offsetHeight;
+    if (deltaHeight > 16 && (scope || view.gallery !== prev.gallery)) {
+      const margin = parseFloat(getComputedStyle(canvas).marginBottom);
+      play(canvas, [{ marginBottom: margin + deltaHeight + "px" }, { marginBottom: margin + "px" }], 360);
+    }
+    if (project || scope || view.gallery !== prev.gallery) play(el.querySelector(".graph-foot"), enter(0, 8), 325, 65);
+    if (skill || scope) {
+      if (scope || !view.all) {
+        play(canvas.querySelector(".project-gallery"), enter(compact ? 0 : 12, compact ? 10 : 0, .98), 395, 45);
+      }
       canvas.querySelectorAll(".graph-work").forEach((row, i) => {
-        play(row, enter(compact ? sign * 18 : 0, compact ? 0 : sign * 16), 365, 80 + i * 38);
+        play(row, enter(compact ? 14 : 0, compact ? 0 : 14), 365, 80 + i * 38);
       });
       play(canvas.querySelector(".graph-branches"), [{opacity:.08},{opacity:1}],365,rotate ? 180 : 70);
-    } else if (project) {
-      play(canvas.querySelector(".graph-work[data-current] .skill-cover"), [
+    }
+    if (project) {
+      play(canvas.querySelector(".graph-work[data-current] .skill-cover, .gallery-tile[aria-pressed=true] .gallery-icon"), [
         {scale:".92"},{scale:"1.04",offset:.64},{scale:"1"}
       ], 360);
     }
     // Direction follows the action: from a project back to its stack, or out to its works.
     const trail = canvas.querySelector(".flow-route[data-active] .flow-glint");
-    const outward = skill || page;
+    const outward = skill || scope;
     play(trail, [
       { strokeDashoffset: outward ? ".22" : "-1", opacity: 0 },
       { opacity: .95, offset: .25 }, { opacity: .95, offset: .72 },
@@ -116,6 +130,6 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       media.removeEventListener("change", cancel);
       cancel();
     };
-  }, [root, view.project, view.skill, view.page, view.order.join("\n")]);
+  }, [root, view.project, view.skill, view.all, view.gallery, view.order.join("\n")]);
   return capture;
 }

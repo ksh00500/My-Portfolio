@@ -3,7 +3,7 @@ import { projectResults, type Atlas, type Pair } from "@/lib/stack-connections";
 import { projectName } from "@/lib/presentation";
 import type { Locale } from "@/lib/types";
 import { ProjectCover } from "./SkillProject";
-import { compact, Steps } from "./SkillJourneys";
+import { compact } from "./SkillJourneys";
 
 export type Scope = "all" | "related";
 
@@ -15,12 +15,11 @@ export function ProjectFinder({ atlas, data, matches, initial, onClose, onPick, 
   const id = useId();
   const [scope, setScope] = useState(initial);
   const [term, setTerm] = useState("");
-  const [page, setPage] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const projects = scope === "all" ? atlas.projects : matches;
-  const results = useMemo(() => projectResults(atlas, projects, term, page), [atlas, projects, term, page]);
+  const results = useMemo(() => projectResults(atlas, projects, term), [atlas, projects, term]);
   const names = useMemo(() => new Map(atlas.techs.map(t => [t.id, compact(t)])), [atlas]);
   const title = ko ? "프로젝트 찾기" : "Find a project";
   const placeholder = ko ? "프로젝트명 또는 기술 검색" : "Project or skill name";
@@ -30,7 +29,7 @@ export function ProjectFinder({ atlas, data, matches, initial, onClose, onPick, 
     input.current?.focus({preventScroll:true});
     return () => panel.close();
   }, []);
-  useLayoutEffect(() => { if (list.current) list.current.scrollTop = 0; }, [scope, term, page]);
+  useLayoutEffect(() => { if (list.current) list.current.scrollTop = 0; }, [scope, term]);
   function choose(id: string) {
     dialog.current?.close();
     onClose();
@@ -47,7 +46,7 @@ export function ProjectFinder({ atlas, data, matches, initial, onClose, onPick, 
         </button>
       </header>
       <input ref={input} type="search" value={term} aria-label={placeholder} placeholder={placeholder}
-        onChange={e => { setTerm(e.currentTarget.value); setPage(0); }}
+        onChange={e => { setTerm(e.currentTarget.value); }}
         onKeyDown={e => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing && results.total === 1) {
             e.preventDefault();
@@ -56,7 +55,7 @@ export function ProjectFinder({ atlas, data, matches, initial, onClose, onPick, 
         }} />
       <div className="finder-tabs">
         {(["related", "all"] as const).map(kind => <button key={kind} type="button" aria-pressed={scope === kind}
-          onClick={() => { setScope(kind); setPage(0); }}>
+          onClick={() => { setScope(kind); }}>
           <span>{kind === "all" ? ko ? "전체" : "All" : compact(data.skill)}</span>
           <b>{kind === "all" ? atlas.projects.length : matches.length}</b>
         </button>)}
@@ -86,8 +85,6 @@ export function ProjectFinder({ atlas, data, matches, initial, onClose, onPick, 
           </button>;
         })}
       </div>
-      <Steps labels={ko ? ["검색 결과 이전 페이지", "검색 결과 다음 페이지"] : ["Previous results", "Next results"]}
-        length={results.pages} index={results.page} onPick={setPage} />
     </div>
   </dialog>;
 }

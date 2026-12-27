@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "./ArrowRight";
-import { ProjectArtwork } from "./ProjectArtwork";
+import type { CSSProperties } from "react";
+import { projectInk } from "./ConnectionPaths";
+import { hasArtwork, ProjectArtwork } from "./ProjectArtwork";
 import { projectName } from "@/lib/presentation";
 import { projectSummary, type Project, type Locale } from "@/lib/types";
 
@@ -38,6 +40,16 @@ export function ProjectLink({ project, lang, note }: {
 
 export function ProjectCover({ project }: { project: Project }) {
   const cover = covers.get(project.slug);
+  if (!cover && !hasArtwork(project.slug)) {
+    const name = project.name.trim() || project.slug;
+    const label = name.match(/\d{2,3}$/)?.[0] ?? Array.from(name).slice(0, 2).join("").toUpperCase();
+    return <span className="skill-cover" data-cover="initials" aria-hidden="true"
+      style={{ "--ink-tile": projectInk(project.slug) } as CSSProperties}>
+      <svg viewBox="0 0 64 64" width="100%" height="100%">
+        <text x="32" y="42" fontSize={label.length > 2 ? 23 : 28} textAnchor="middle" fontWeight="670">{label}</text>
+      </svg>
+    </span>;
+  }
   return (
     <span className="skill-cover" aria-hidden="true" data-cover={cover}>
       {!cover && <ProjectArtwork slug={project.slug} />}

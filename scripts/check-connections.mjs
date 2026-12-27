@@ -11,7 +11,7 @@ async function load(name) {
   return import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 }
 const { buildTechAtlas, projectOrbit } = await load("tech-atlas");
-const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack } = await load("stack-connections");
+const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack, galleryLayout } = await load("stack-connections");
 
 const records = ids => [...new Set(ids)].map((id, display_order) => ({
   id, slug: id, name: id, display_order,
@@ -73,33 +73,33 @@ assert.equal(wheel.page, 1);
 assert.deepEqual(ids(wheel.slots), ["8", "7"]);
 assert.deepEqual(ids(wheelFor(projectOrbit(large, "8", wheel.first(0).id)).slots), all.slice(0, 7));
 const group = projectsUsing(large, last);
-assert.equal(group.pages, 3);
-assert.equal(group.page, 2);
-assert.equal(group.items[0].project.id, "8");
-assert.equal(projectsUsing(large, last, -1).page, 0);
-assert.equal(projectsUsing(large, last, 90).page, 2);
-assert.deepEqual([0, 1, 2].flatMap(n => projectsUsing(large, last, n).items.map(row => row.project.id)), all);
+assert.equal(group.gallery, true);
+assert.deepEqual(ids(group.matches), all);
+assert.deepEqual(group.items, []);
+const senro = projectOrbit(atlas, "senro", "React");
+assert.equal(projectsUsing(atlas, senro).gallery, false);
+assert.equal(projectsUsing(atlas, senro, true).gallery, true);
+assert.equal(projectsUsing(atlas, senro, true).ids.size, 4);
+for (const [count, columns, dense] of [[5,3,false], [9,3,false], [10,4,false], [19,5,false],
+  [20,5,false], [21,5,true], [36,6,true], [57,8,true], [1001,8,true]]) {
+  assert.deepEqual(galleryLayout(count), { columns, dense });
+}
 // The performance fixture exists only in this test. No invented public records.
 const many = Array.from({length: 1001}, (_, i) => "item-" + String(i + 1).padStart(4, "0"));
 const full = atlasFor(many.flatMap((name, i) => [[name, "Shared"], [name, "group" + (i % 4)]]));
 const focused = projectOrbit(full, many.at(-1), "Shared", false);
 const tail = projectsUsing(full, focused);
-assert.equal(tail.pages, 251);
-assert.equal(tail.selected, 250);
-assert.equal(tail.items.length, 1);
-assert.equal(tail.start, 1001);
-assert.equal(tail.end, 1001);
-assert.equal(projectsUsing(full, focused, 0).items.length, 4);
-assert.deepEqual(ids(Array.from({length:tail.pages}, (_,i) =>
-  projectsUsing(full, focused, i).items.map(x=>x.project)).flat()), many);
+assert.deepEqual(ids(tail.matches), many);
+assert.equal(tail.ids.size, 1001);
+assert.ok(tail.ids.has(focused.project.id));
+assert.deepEqual(tail.items, []);
 const scope = projectsUsing(full, projectOrbit(full, many[1], "group1", false)).matches;
-assert.equal(projectResults(full, scope, "", 0).total, 250);
-assert.equal(projectResults(full, scope, "group2", 0).total, 0);
-assert.equal(projectResults(full, full.projects, "  GROUP1    item-0002", 500).items[0].id, "item-0002");
-assert.equal(projectResults(full, full.projects, "", 0).items.length, 6);
-assert.equal(projectResults(full, full.projects, "", 900).items[0].id, "item-0997");
-assert.equal(projectResults(full, full.projects, "", -4).page, 0);
+assert.equal(projectResults(full, scope, "").total, 250);
+assert.equal(projectResults(full, scope, "group2").total, 0);
+assert.equal(projectResults(full, full.projects, "  GROUP1    item-0002").items[0].id, "item-0002");
+assert.deepEqual(ids(projectResults(full, full.projects, "").items), many);
+assert.equal(projectResults(full, full.projects, "item-1001").items[0].id, focused.project.id);
 assert.equal(shortStack(last.skills, "8").length, 6);
 assert.ok(ids(shortStack(last.skills, "8")).includes("8"));
 assert.equal(last.skills.length, 9);
-console.log("PASS", atlas.links.length, "direct links, cyclic wheel, scoped search and 1001 projects over 251 pages");
+console.log("PASS", atlas.links.length, "direct links, cyclic wheel, scoped search and 1001 projects in a continuous gallery");

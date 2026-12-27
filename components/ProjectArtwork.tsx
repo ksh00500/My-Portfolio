@@ -9,6 +9,8 @@ const art = new Map([
   ["timetable-generator", "calendar"], ["first-portfolio", "code"],
 ]);
 
+export const hasArtwork = (slug: string) => art.has(slug);
+
 const glyph = new Map([
   ["timer", "M17 3h10M22 4v5M32 13l4-4M22 23l6-8M22 10a14 14 0 1 0 .1 0"],
   ["cloud", "M13 32a8 8 0 1 1 0-16 10 10 0 0 1 20 3 6.5 6.5 0 0 1-1 13ZM17 23l4 4 7-8"],
