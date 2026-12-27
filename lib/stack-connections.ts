@@ -1,14 +1,51 @@
 import type { buildTechAtlas, projectOrbit } from "./tech-atlas";
-import type { Technology } from "./types";
+import type { Project, Technology } from "./types";
 
 export type Atlas = ReturnType<typeof buildTechAtlas>;
 export type Pair = NonNullable<ReturnType<typeof projectOrbit>>;
 
 export type Visit = {
   project: string; skill: string; all: boolean; order: string[];
-  target: string; top: number;
+  target: string; top: number; folder?: FolderKey;
 };
-export type ConnectionState = { visits: Visit[]; order: string[]; all: boolean };
+export type ConnectionState = { visits: Visit[]; order: string[]; all: boolean; folder?: FolderKey };
+
+// These are presentation groups only. The recorded project type and the
+// explicit project/technology edges never depend on the grouping.
+const folders = [
+  { key: "products", ko: "서비스 · 창업", en: "Products & startups", types: ["product", "startup"] },
+  { key: "personal", ko: "개인 프로젝트", en: "Personal", types: ["personal"] },
+  { key: "teams", ko: "팀 · 대회", en: "Teams & competitions", types: ["team", "competition"] },
+  { key: "academic", ko: "교과 · 캡스톤", en: "Academic & capstone", types: ["academic", "capstone"] },
+  { key: "work", ko: "실무", en: "Work", types: ["work"] },
+  { key: "other", ko: "기타", en: "Other", types: [] },
+] as const;
+export type FolderKey = typeof folders[number]["key"];
+const typeFolders = new Map<string, FolderKey>(folders.flatMap(f => f.types.map(t => [t, f.key] as const)));
+
+export function folderFor(project: Project): FolderKey {
+  return typeFolders.get(project.project_type?.trim().toLowerCase()) ?? "other";
+}
+
+export function projectFolders(projects: Project[], matches: Set<string>, currentId: string) {
+  const groups = new Map(folders.map(f => [f.key, {
+    ...f, projects: [] as Project[], linked: [] as Project[], active: false,
+  }]));
+  for (const p of projects) {
+    const group = groups.get(folderFor(p))!;
+    group.projects.push(p);
+    if (matches.has(p.id)) group.linked.push(p);
+    if (p.id === currentId) group.active = true;
+  }
+  return [...groups.values()].filter(g => g.projects.length).map(group => {
+    const featured = group.linked.find(p => p.id === currentId);
+    // Keep the full list in its original order. Only the short preview
+    // promotes the current project and direct matches.
+    const preview = [...new Set([...(featured ? [featured] : []), ...group.linked.slice(0, 4),
+      ...group.projects.slice(0, 4)])].slice(0, 4);
+    return { ...group, preview };
+  });
+}
 
 const wheelSize = 7;
 // A rough line-width estimate lets a catalogue of long Korean or English
@@ -19,11 +56,6 @@ export function needsWideNames(titles: string[]) {
     for (const ch of title) width += ch.charCodeAt(0) < 128 ? 1 : 2;
     return width > 24;
   }).length >= titles.length / 4;
-}
-
-export function galleryLayout(count: number, wide = false) {
-  if (count > 20 || wide) return { dense: true, columns: count > 36 && !wide ? 4 : 3 };
-  return { dense: false, columns: Math.ceil(Math.sqrt(count)) };
 }
 
 // Keep the clockwise order intact when turning the wheel to a new skill.
@@ -88,7 +120,8 @@ export function projectResults(atlas: Atlas, projects: Atlas["projects"], query:
   const names = new Map(atlas.techs.map(t => [t.id, t.name]));
   const list = !words.length ? projects : projects.filter(p => {
     const stack = atlas.byProject.get(p.id)?.map(link => names.get(link.technologyId));
-    const text = [p.name, p.name_en, p.slug, ...(stack ?? [])].join(" ").normalize("NFC").toLowerCase();
+    const folder = folders.find(f => f.key === folderFor(p))!;
+    const text = [p.name, p.name_en, p.slug, p.project_type, folder.ko, folder.en, ...(stack ?? [])].join(" ").normalize("NFC").toLowerCase();
     return words.every(word => text.includes(word));
   });
   return { items: list, total: list.length };

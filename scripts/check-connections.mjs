@@ -11,7 +11,7 @@ async function load(name) {
   return import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 }
 const { buildTechAtlas, projectOrbit } = await load("tech-atlas");
-const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack, galleryLayout, needsWideNames } = await load("stack-connections");
+const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack, folderFor, projectFolders, needsWideNames } = await load("stack-connections");
 
 const records = ids => [...new Set(ids)].map((id, display_order) => ({
   id, slug: id, name: id, display_order,
@@ -80,14 +80,28 @@ const senro = projectOrbit(atlas, "senro", "React");
 assert.equal(projectsUsing(atlas, senro).gallery, false);
 assert.equal(projectsUsing(atlas, senro, true).gallery, true);
 assert.equal(projectsUsing(atlas, senro, true).ids.size, 4);
-for (const [count, columns, dense] of [[5,3,false], [9,3,false], [10,4,false], [19,5,false],
-  [20,5,false], [21,3,true], [36,3,true], [37,4,true], [57,4,true], [1001,4,true]]) {
-  assert.deepEqual(galleryLayout(count), { columns, dense });
-}
+const seed = JSON.parse(readFileSync(new URL("../seed/source-data.json", import.meta.url), "utf8"));
+const publicProjects = seed.projects.filter(p => p.is_public).map(p => ({ ...p, id: p.slug }));
+const folders = projectFolders(publicProjects, usersOf("React"), "senro");
+assert.deepEqual(folders.map(g => [g.key, g.projects.length, g.linked.length]), [
+  ["products", 4, 1], ["personal", 8, 1], ["teams", 2, 2], ["academic", 4, 0], ["work", 1, 0],
+]);
+assert.equal(folders.filter(g => g.active).length, 1);
+assert.equal(folders[1].preview[0].id, "florence");
+assert.deepEqual(new Set(folders.flatMap(g => ids(g.projects))), new Set(ids(publicProjects)));
+assert.deepEqual(ids(projectResults(atlas, publicProjects, "대회 React").items), ["skillmcp", "setstop"]);
+assert.deepEqual(ids(projectResults(atlas, publicProjects, "Academic AWS").items), ["blueprinter"]);
+assert.equal(folderFor({project_type:" Personal "}), "personal");
+for (const type of ["", null, "Future", undefined]) assert.equal(folderFor({ project_type: type }), "other");
+assert.deepEqual(projectFolders([], new Set(), "none"), []);
+const related = publicProjects.filter(p => usersOf("React").has(p.id));
+assert.deepEqual(projectFolders(related, usersOf("React"), "setstop").map(g => g.key), ["products","personal","teams"]);
+const team = projectFolders(related, usersOf("React"), "setstop")[2];
+assert.equal(team.preview[0].id, "setstop");
+assert.equal(team.projects[0].id, "skillmcp");
 assert.equal(needsWideNames([]), false);
 assert.equal(needsWideNames(["SENRO", "뭉실", "Postit Meeting", "프로젝트 모음"]), false);
 assert.equal(needsWideNames(["Research collaboration workspace", "긴 프로젝트 이름을 끝까지 읽을 수 있는지 확인"]), true);
-assert.deepEqual(galleryLayout(57, true), { dense: true, columns: 3 });
 // The performance fixture exists only in this test. No invented public records.
 const many = Array.from({length: 1001}, (_, i) => "item-" + String(i + 1).padStart(4, "0"));
 const full = atlasFor(many.flatMap((name, i) => [[name, "Shared"], [name, "group" + (i % 4)]]));
@@ -96,9 +110,15 @@ const tail = projectsUsing(full, focused);
 assert.deepEqual(ids(tail.matches), many);
 assert.equal(tail.ids.size, 1001);
 for (const count of [21, 33, 57, 128, 129, 1001]) {
-  const { columns } = galleryLayout(count);
-  assert.ok(columns <= 4, "Leave room for the title beside every icon");
-  assert.deepEqual(tail.matches.slice(0, count).map(p => p.name), many.slice(0, count));
+  const list = tail.matches.slice(0, count);
+  const [one] = projectFolders(list, tail.ids, list.at(-1).id);
+  assert.deepEqual(ids(one.projects), many.slice(0, count));
+  assert.equal(one.preview.length, 4);
+  assert.equal(one.preview[0].id, list.at(-1).id);
+  const groups = projectFolders(list.map((p,i) => ({ ...p, project_type: publicProjects[i%19].project_type })), tail.ids, list.at(-1).id);
+  assert.equal(groups.length, 5);
+  assert.equal(new Set(groups.flatMap(g => ids(g.projects))).size, count);
+  assert.equal(groups.reduce((n,g) => n + g.linked.length, 0), count);
 }
 assert.ok(tail.ids.has(focused.project.id));
 assert.deepEqual(tail.items, []);
@@ -111,4 +131,4 @@ assert.equal(projectResults(full, full.projects, "item-1001").items[0].id, focus
 assert.equal(shortStack(last.skills, "8").length, 6);
 assert.ok(ids(shortStack(last.skills, "8")).includes("8"));
 assert.equal(last.skills.length, 9);
-console.log("PASS", atlas.links.length, "direct links, cyclic wheel, scoped search and 1001 projects in a continuous gallery");
+console.log("PASS", atlas.links.length, "direct links, 5 groups, 19 public projects, search and 1001 grouped projects");

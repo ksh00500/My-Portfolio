@@ -22,7 +22,7 @@ export function ProjectFinder({ atlas, data, matches, initial, onClose, onPick, 
   const results = useMemo(() => projectResults(atlas, projects, term), [atlas, projects, term]);
   const names = useMemo(() => new Map(atlas.techs.map(t => [t.id, compact(t)])), [atlas]);
   const title = ko ? "프로젝트 찾기" : "Find a project";
-  const placeholder = ko ? "프로젝트명 또는 기술 검색" : "Project or skill name";
+  const placeholder = ko ? "프로젝트명, 카테고리 또는 기술 검색" : "Project, category or skill";
   useLayoutEffect(() => {
     const panel = dialog.current!;
     panel.showModal();

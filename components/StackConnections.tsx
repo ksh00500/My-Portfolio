@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { followSkill, projectsUsing, shortStack, wheelFor, wheelPoint, type Atlas, type Pair, type Visit } from "@/lib/stack-connections";
+import { folderFor, followSkill, projectsUsing, shortStack, wheelFor, wheelPoint, type Atlas, type FolderKey, type Pair, type Visit } from "@/lib/stack-connections";
 import { projectName, statusLabel } from "@/lib/presentation";
 import { projectExamples } from "@/lib/project-examples";
 import { projectSummary, type Locale, type Technology } from "@/lib/types";
@@ -45,7 +45,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   const root = useRef<HTMLDivElement>(null);
   const pending = useRef<Visit | "selection" | null>(null);
   const { project, skill, options, index, skills, note } = data;
-  const { visits = [], order = [], all = false } = choice.connection ?? {};
+  const { visits = [], order = [], all = false, folder } = choice.connection ?? {};
   const wheel = wheelFor(data, order);
   const group = projectsUsing(atlas, data, all);
   const name = projectName(project, lang);
@@ -57,11 +57,19 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   const workCount = ko ? `프로젝트 ${group.total}개` : `${group.total} project${group.total === 1 ? "" : "s"}`;
   const label = ko ? "프로젝트 상세" : "Project details";
   const [expanded, setExpanded] = useState(false);
-  const current = { project: project.id, skill: skill.id, all, expanded, gallery: group.gallery, order: wheel.slots.map(t => t.id) };
+  const current = { project: project.id, skill: skill.id, all, folder, expanded, gallery: group.gallery, order: wheel.slots.map(t => t.id) };
   const activeIndex = group.items.findIndex(item => item.project.id === project.id);
 
   const capture = useConnectionMotion(root, current);
   const [finder, setFinder] = useState<Scope | null>(null);
+  const focusFolder = useRef<string | null>(null);
+  function openFolder(key?: FolderKey) {
+    capture();
+    focusFolder.current = key ? "open" : folder ?? null;
+    pending.current = "selection";
+    setExpanded(false);
+    choose({ project: project.id, skill: skill.id, connection: { visits, order: current.order, all, folder: key } });
+  }
   function toggleGallery() {
     capture();
     pending.current = "selection";
@@ -74,9 +82,10 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     if (!showAll && group.total <= 4) setExpanded(false);
     choose({ project: project.id, skill: skill.id, connection: { visits, order: current.order, all: showAll } });
   }
-  function next(pair: { project?: string; skill?: string }) {
+  function next(pair: { project?: string; skill?: string }, nextFolder?: FolderKey) {
     if (pair.project === project.id && pair.skill === skill.id) {
-      if (expanded) toggleGallery();
+      if (nextFolder !== folder) openFolder(nextFolder);
+      else if (expanded) toggleGallery();
       return;
     }
     capture();
@@ -85,14 +94,16 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     const visit = { ...current, target: target?.dataset.point ?? "", top: target?.getBoundingClientRect().top ?? 0 };
     pending.current = "selection";
     choose({ ...pair, connection: {
-      all, visits: [...visits, visit].slice(-12), order: pair.project === project.id ? current.order : [],
+      all, folder: nextFolder, visits: [...visits, visit].slice(-12), order: pair.project === project.id ? current.order : [],
     } });
   }
   function changeProject(projectId: string) {
     if (!atlas.byProject.get(projectId)?.length) return showRecord(directory.entries.get(projectKey(projectId))!);
-    next({ project: projectId, skill: skill.id });
+    const target = atlas.projects.find(p => p.id === projectId)!;
+    next({ project: projectId, skill: skill.id }, group.gallery && (folder || expanded || finder) ? folderFor(target) : undefined);
   }
   function changeSkill(t: Technology) {
+    if (t.id === skill.id) return;
     if (!atlas.byTech.get(t.id)?.length) return showRecord(directory.entries.get(skillKey(t.id))!);
     next(followSkill(data, t));
   }
@@ -103,12 +114,18 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     setExpanded(false);
     pending.current = last;
     choose({ project: last.project, skill: last.skill,
-      connection: { all: last.all, visits: visits.slice(0, -1), order: last.order } });
+      connection: { all: last.all, folder: last.folder, visits: visits.slice(0, -1), order: last.order } });
   }
   useLayoutEffect(() => {
     const task = pending.current, el = root.current;
     if (!task || !el) return;
     pending.current = null;
+    if (focusFolder.current) {
+      const dest = focusFolder.current === "open" ? ".gallery-tile[tabindex='0']"
+        : '[data-folder="' + CSS.escape(focusFolder.current) + '"]';
+      focusFolder.current = null;
+      el.querySelector<HTMLButtonElement>(dest)?.focus({preventScroll: true});
+    }
     if (task !== "selection") {
       const target = el.querySelector<HTMLElement>('[data-point="' + CSS.escape(task.target) + '"]');
       const control = target?.querySelector<HTMLElement>("select,button") ?? target;
@@ -128,7 +145,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     if (!scene) return;
     // A centred wheel can put the project/skill menus behind the sticky nav.
     // Keep the menus and every visible row together whenever they fit.
-    const grid = scene.querySelector<HTMLElement>(".gallery-grid");
+    const grid = scene.querySelector<HTMLElement>(".gallery-body");
     const menus = el.querySelector<HTMLElement>(".graph-head");
     if (grid && menus) {
       const safe = Math.max(0, document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0) + 8;
@@ -157,9 +174,10 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
 
   function keyboard(e: KeyboardEvent<HTMLDivElement>) {
     if (finder || e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "Escape" && (expanded || visits.length)) {
+    if (e.key === "Escape" && (expanded || folder || visits.length)) {
       e.preventDefault();
       if (expanded) toggleGallery();
+      else if (folder) openFolder();
       else undo();
       return;
     }
@@ -169,15 +187,27 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-cycle="' + CSS.escape(type) + '"]')];
     const pos = buttons.indexOf(target as HTMLButtonElement);
     const parent = target.parentElement;
-    const columns = parent?.classList.contains("gallery-grid")
-      ? getComputedStyle(parent).gridTemplateColumns.split(" ").length : 1;
-    const distance = ["ArrowUp", "ArrowDown"].includes(e.key) ? columns : 1;
-    const step = ["ArrowRight", "ArrowDown"].includes(e.key) ? distance : -distance;
-    const n = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1
-      : columns > 1 ? Math.max(0, Math.min(pos + step, buttons.length - 1))
+    const inGrid = parent?.classList.contains("gallery-grid");
+    const step = ["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1;
+    let n = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1
+      : inGrid ? Math.max(0, Math.min(pos + step, buttons.length - 1))
       : (pos + step + buttons.length) % buttons.length;
+    if (inGrid && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      // Each category starts a fresh row. Cross a partial last row using
+      // the nearest column instead of jumping into the middle of a group.
+      let edge = pos;
+      while (buttons[edge + step]?.offsetTop === target.offsetTop) edge += step;
+      const row = buttons[edge + step]?.offsetTop;
+      n = pos;
+      if (row !== undefined) {
+        n = edge + step;
+        for (let i = n + step; buttons[i]?.offsetTop === row; i += step) {
+          if (Math.abs(buttons[i].offsetLeft - target.offsetLeft) < Math.abs(buttons[n].offsetLeft - target.offsetLeft)) n = i;
+        }
+      }
+    }
     e.preventDefault();
-    if (columns > 1) {
+    if (inGrid) {
       buttons[pos].tabIndex = -1;
       buttons[n].tabIndex = 0;
     }
@@ -249,7 +279,8 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
         <ConnectionPaths items={group.gallery ? [{project}] : group.items} active={group.gallery ? 0 : activeIndex} />
         {group.gallery ? <ProjectGallery id={id + "-matches"} lang={lang} atlas={atlas} data={data}
           projects={all ? atlas.projects : group.matches} matches={group.ids} all={all}
-          expanded={expanded} onExpand={toggleGallery} onPick={changeProject} onFind={() => setFinder(all ? "all" : "related")} />
+          folder={folder} onFolder={openFolder} expanded={expanded} onExpand={toggleGallery}
+          onPick={changeProject} onFind={() => setFinder(all ? "all" : "related")} />
         : <div className="graph-projects" id={id + "-matches"} role="group"
           aria-label={ko ? `${skill.name} 사용 프로젝트` : `Projects using ${skill.name}`}>
           {group.items.map(({ project: p, skills: stack }, i) => {

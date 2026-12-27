@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
-type View = { project: string; skill: string; all: boolean; gallery: boolean; expanded: boolean; order: string[] };
+type View = { project: string; skill: string; all: boolean; gallery: boolean; expanded: boolean; order: string[]; folder?: string };
 const soft = "cubic-bezier(.2,.76,.23,1)";
 const glide = "cubic-bezier(.4,.02,.18,1)";
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -44,6 +44,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
     const skill = view.skill !== prev.skill;
     const scope = view.all !== prev.all;
     const resize = view.expanded !== prev.expanded;
+    const browse = view.folder !== prev.folder && !resize && !skill && !scope && !project;
     const turn = prev.order.indexOf(view.skill);
     const rotate = !project && skill && turn > 0 && prev.order.length === view.order.length;
     const animations: Animation[] = [];
@@ -67,7 +68,13 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       out.onfinish = () => copy.remove();
     }
 
-    if (resize) {
+    if (browse) {
+      const body = canvas.querySelector(".gallery-body");
+      play(body, enter(view.folder ? 16 : -12, 0, .992), 325);
+      body?.querySelectorAll(".folder-row, .gallery-tile").forEach((item, i) => {
+        if (i < 6) play(item, enter(0, 5), 235, 24 + i * 19);
+      });
+    } else if (resize) {
       if (!view.expanded) play(wheel, enter(compact ? 0 : -12, compact ? -12 : 0, .96), 360, 30);
       play(canvas.querySelector(".project-gallery"), enter(compact ? 0 : 14, compact ? 12 : 0, .985), 340);
     } else if (rotate) {
@@ -96,7 +103,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
     // Reserve the outgoing height during a collapse so the content below
     // doesn't jump over the grid when switching back to individual branches.
     const deltaHeight = last.height - canvas.offsetHeight;
-    if (deltaHeight > 16 && (scope || view.gallery !== prev.gallery)) {
+    if (deltaHeight > 16 && (scope || browse || view.gallery !== prev.gallery)) {
       const margin = parseFloat(getComputedStyle(canvas).marginBottom);
       play(canvas, [{ marginBottom: margin + deltaHeight + "px" }, { marginBottom: margin + "px" }], 360);
     }
@@ -118,7 +125,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
     // Direction follows the action: from a project back to its stack, or out to its works.
     const trail = canvas.querySelector(".flow-route[data-active] .flow-glint");
     const outward = skill || scope;
-    play(trail, [
+    if (!browse) play(trail, [
       { strokeDashoffset: outward ? ".22" : "-1", opacity: 0 },
       { opacity: .95, offset: .25 }, { opacity: .95, offset: .72 },
       { strokeDashoffset: outward ? "-1" : ".22", opacity: 0 },
@@ -134,6 +141,6 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
       media.removeEventListener("change", cancel);
       cancel();
     };
-  }, [root, view.project, view.skill, view.all, view.gallery, view.expanded, view.order.join("\n")]);
+  }, [root, view.project, view.skill, view.all, view.gallery, view.expanded, view.folder, view.order.join("\n")]);
   return capture;
 }
