@@ -11,7 +11,7 @@ async function load(name) {
   return import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
 }
 const { buildTechAtlas, projectOrbit } = await load("tech-atlas");
-const { projectsUsing, followSkill, wheelFor, wheelPoint } = await load("stack-connections");
+const { projectsUsing, followSkill, wheelFor, wheelPoint, projectResults, shortStack } = await load("stack-connections");
 
 const records = ids => [...new Set(ids)].map((id, display_order) => ({
   id, slug: id, name: id, display_order,
@@ -57,8 +57,7 @@ for (const [project, skill] of previewPairs) {
 const order = Object.freeze(ids(wheelFor(projectOrbit(atlas, "senro", "React")).slots));
 for (const [i, skill] of order.entries()) {
   const next = wheelFor(projectOrbit(atlas, "senro", skill), order);
-  const expected = [...order];
-  [expected[0], expected[i]] = [expected[i], expected[0]];
+  const expected = [...order.slice(i), ...order.slice(0, i)];
   assert.deepEqual(ids(next.slots), expected);
 }
 assert.deepEqual(wheelPoint(0, order.length), {
@@ -80,4 +79,27 @@ assert.equal(group.items[0].project.id, "8");
 assert.equal(projectsUsing(large, last, -1).page, 0);
 assert.equal(projectsUsing(large, last, 90).page, 2);
 assert.deepEqual([0, 1, 2].flatMap(n => projectsUsing(large, last, n).items.map(row => row.project.id)), all);
-console.log("PASS", atlas.links.length, "direct links in both directions, selection, stable positions and paging");
+// The performance fixture exists only in this test. No invented public records.
+const many = Array.from({length: 1001}, (_, i) => "item-" + String(i + 1).padStart(4, "0"));
+const full = atlasFor(many.flatMap((name, i) => [[name, "Shared"], [name, "group" + (i % 4)]]));
+const focused = projectOrbit(full, many.at(-1), "Shared", false);
+const tail = projectsUsing(full, focused);
+assert.equal(tail.pages, 251);
+assert.equal(tail.selected, 250);
+assert.equal(tail.items.length, 1);
+assert.equal(tail.start, 1001);
+assert.equal(tail.end, 1001);
+assert.equal(projectsUsing(full, focused, 0).items.length, 4);
+assert.deepEqual(ids(Array.from({length:tail.pages}, (_,i) =>
+  projectsUsing(full, focused, i).items.map(x=>x.project)).flat()), many);
+const scope = projectsUsing(full, projectOrbit(full, many[1], "group1", false)).matches;
+assert.equal(projectResults(full, scope, "", 0).total, 250);
+assert.equal(projectResults(full, scope, "group2", 0).total, 0);
+assert.equal(projectResults(full, full.projects, "  GROUP1    item-0002", 500).items[0].id, "item-0002");
+assert.equal(projectResults(full, full.projects, "", 0).items.length, 6);
+assert.equal(projectResults(full, full.projects, "", 900).items[0].id, "item-0997");
+assert.equal(projectResults(full, full.projects, "", -4).page, 0);
+assert.equal(shortStack(last.skills, "8").length, 6);
+assert.ok(ids(shortStack(last.skills, "8")).includes("8"));
+assert.equal(last.skills.length, 9);
+console.log("PASS", atlas.links.length, "direct links, cyclic wheel, scoped search and 1001 projects over 251 pages");

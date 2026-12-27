@@ -245,12 +245,12 @@ export function buildTechAtlas(
     });
   }
   const links = [...unique.values()];
-  const byTech = new Map(
-    techs.map((t) => [t.id, links.filter((l) => l.technologyId === t.id)]),
-  );
-  const byProject = new Map(
-    products.map((p) => [p.id, links.filter((l) => l.projectId === p.id)]),
-  );
+  const byTech = new Map<string, AtlasLink[]>(techs.map(t => [t.id, []]));
+  const byProject = new Map<string, AtlasLink[]>(products.map(p => [p.id, []]));
+  for (const link of links) {
+    byTech.get(link.technologyId)!.push(link);
+    byProject.get(link.projectId)!.push(link);
+  }
   const categories = [...new Set(techs.map((t) => t.category))];
   return { techs, projects: products, links, byTech, byProject, categories };
 }
@@ -283,7 +283,7 @@ export function sharedSkills(atlas: Atlas) {
 
 /** A project can only be reached via an explicit edge. The labels and artwork
  * in the UI never contribute to this graph. */
-export function projectOrbit(atlas: Atlas, projectId?: string, skillId?: string) {
+export function projectOrbit(atlas: Atlas, projectId?: string, skillId?: string, includeRoutes = true) {
   const options = atlas.projects.filter((p) => atlas.byProject.get(p.id)?.length);
   // Picking a different line without a junction moves to its first station.
   const target = projectId ?? (skillId && skillExamples(atlas, skillId).active?.id);
@@ -295,10 +295,10 @@ export function projectOrbit(atlas: Atlas, projectId?: string, skillId?: string)
   const shared = skills.filter((t) => (atlas.byTech.get(t.id)?.length ?? 0) > 1);
   const skill = skills.find((t) => t.id === skillId) ??
     shared.find((t) => t.name === "React") ?? shared[0] ?? skills[0];
-  const others = skillExamples(atlas, skill.id).options.filter((p) => p.id !== project.id);
+  const others = includeRoutes ? skillExamples(atlas, skill.id).options.filter((p) => p.id !== project.id) : [];
   // A single-project skill has no route. Never substitute a different line.
   const route = others.length ? skillRoute(atlas, skill.id) : null;
-  const lines = route?.lines ?? sharedSkills(atlas);
+  const lines = includeRoutes ? route?.lines ?? sharedSkills(atlas) : [];
   return { options, project, index, skills, skill, note: links.get(skill.id)?.note, others, route, lines };
 }
 

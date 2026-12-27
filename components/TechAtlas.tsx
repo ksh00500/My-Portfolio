@@ -93,7 +93,7 @@ export function TechAtlas({
   const comparing = view === "compare";
   const [orbitChoice, selectOrbit] = useTabState<OrbitChoice>("orbit", {});
   const diagram = view === "orbit";
-  const orbit = useMemo(() => diagram || view === "index" ? projectOrbit(model, orbitChoice.project, orbitChoice.skill) : null,
+  const orbit = useMemo(() => diagram || view === "index" ? projectOrbit(model, orbitChoice.project, orbitChoice.skill, !diagram) : null,
     [model, orbitChoice, view, diagram]);
   const story = !!orbit || searching;
   const browsing = !story && !comparing;
