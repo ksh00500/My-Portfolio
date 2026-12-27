@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { folderFor, followSkill, projectsUsing, shortStack, wheelFor, wheelPoint, type Atlas, type FolderKey, type Pair, type Visit } from "@/lib/stack-connections";
+import { folderFor, followSkill, projectsUsing, shortStack, wheelFor, wheelPoint, type Atlas, type FolderKey, type FolderSelection, type Pair, type Visit } from "@/lib/stack-connections";
 import { projectName, statusLabel } from "@/lib/presentation";
 import { projectExamples } from "@/lib/project-examples";
 import { projectSummary, type Locale, type Technology } from "@/lib/types";
@@ -40,13 +40,55 @@ const projectKey = (id: string) => "project:" + id;
 const skillKey = (id: string) => "skill:" + id;
 const openGroup = ".folder-group[data-revealed]";
 
+// Keep the page still while panels exchange height. If a long list above
+// the viewport folds away, track its height until the new title is safe.
+function focusHeading(heading: HTMLButtonElement) {
+  const index = heading.closest<HTMLElement>(".folder-index")!;
+  const panels = [...index.querySelectorAll(".folder-panel")];
+  const closingAbove = panels.filter(panel => panel.hasAttribute("inert") &&
+    (panel.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING));
+  const safe = Math.max(0, document.querySelector(".site-nav")?.getBoundingClientRect().bottom ?? 0) + 10;
+  const scrolledPast = closingAbove.some(panel => {
+    const rect = panel.getBoundingClientRect();
+    return rect.height > 0 && rect.top < safe;
+  });
+  const minimum = scrolledPast
+    ? Math.max(safe, Math.min(heading.getBoundingClientRect().top, window.innerHeight * .5))
+    : safe;
+  heading.focus({ preventScroll: true });
+  const keepVisible = () => {
+    if (document.activeElement !== heading) return;
+    const offset = heading.getBoundingClientRect().top - minimum;
+    if (offset < -1) window.scrollBy({ top: offset, behavior: "instant" });
+  };
+  keepVisible();
+  const slides = panels.flatMap(panel => panel.getAnimations?.() ?? []).filter(animation =>
+    "transitionProperty" in animation && animation.transitionProperty === "grid-template-rows");
+  if (!slides.length) return;
+  index.dataset.switching = "";
+  const observer = new ResizeObserver(keepVisible);
+  closingAbove.forEach(panel => observer.observe(panel));
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    observer.disconnect();
+    delete index.dataset.switching;
+  };
+  Promise.allSettled(slides.map(animation => animation.finished)).then(() => {
+    if (!stopped) keepVisible();
+    stop();
+  });
+  return stop;
+}
+
 export function StackConnections({ atlas, data, choose, choice, lang, directory, records, showRecord }: Props) {
   const ko = lang === "ko";
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const pending = useRef<Visit | "selection" | null>(null);
   const { project, skill, options, index, skills, note } = data;
-  const { visits = [], order = [], scope = choice.skill ? "matches" : "intro", disclosures = {} } = choice.connection ?? {};
+  const { visits = [], order = [], scope = choice.skill ? "matches" : "intro", folder = "auto" } = choice.connection ?? {};
   const all = scope === "all";
   const wheel = wheelFor(data, order);
   const group = projectsUsing(atlas, data, scope);
@@ -59,16 +101,16 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   const workCount = ko ? `프로젝트 ${group.total}개` : `${group.total} project${group.total === 1 ? "" : "s"}`;
   const label = ko ? "프로젝트 상세" : "Project details";
   const [expanded, setExpanded] = useState(false);
-  const current = { project: project.id, skill: skill.id, scope, all, disclosures, expanded, gallery: group.gallery, order: wheel.slots.map(t => t.id) };
+  const current = { project: project.id, skill: skill.id, scope, all, folder, expanded, gallery: group.gallery, order: wheel.slots.map(t => t.id) };
   const activeIndex = group.items.findIndex(item => item.project.id === project.id);
 
   const capture = useConnectionMotion(root, current);
   const [finder, setFinder] = useState<Scope | null>(null);
   const focusFolder = useRef<FolderKey | null>(null);
-  function toggleFolder(key: FolderKey, open: boolean) {
+  function toggleFolder(key: FolderKey, nextFolder: FolderSelection) {
     focusFolder.current = key;
     choose({ project: project.id, skill: skill.id, connection: {
-      visits, order: current.order, scope, disclosures: { ...disclosures, [key]: open },
+      visits, order: current.order, scope, folder: nextFolder,
     } });
   }
   function toggleGallery() {
@@ -78,9 +120,9 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
   }
   function setScope(showAll: boolean) {
     if (showAll && all) return;
-    // Reset the per-category choices without moving the wheel.
+    // Restore the automatic previews without moving the wheel.
     const reopen = !showAll && !all && group.gallery && !expanded;
-    if (reopen && !Object.keys(disclosures).length) return;
+    if (reopen && folder === "auto") return;
     if (!reopen) {
       capture();
       pending.current = "selection";
@@ -94,10 +136,9 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     const sameSkill = pair.skill === skill.id;
     // Search and the full gallery can target a project below the preview.
     const reveal = category && (finder || expanded) ? category : undefined;
-    const nextFolders = bySkill ? undefined : reveal
-      ? { ...(sameSkill || all ? disclosures : {}), [reveal]: true } : disclosures;
+    const nextFolder = bySkill ? "auto" : reveal ?? folder;
     if (pair.project === project.id && sameSkill && !bySkill && !expanded) {
-      if (reveal && !disclosures[reveal]) toggleFolder(reveal, true);
+      if (reveal && folder !== reveal) toggleFolder(reveal, reveal);
       return;
     }
     if (bySkill && sameSkill && pair.project === project.id && !all && group.gallery && !expanded) {
@@ -113,7 +154,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     const visit = { ...current, target: target?.dataset.point ?? "", top: anchor?.getBoundingClientRect().top ?? 0 };
     pending.current = "selection";
     choose({ ...pair, connection: {
-      scope: bySkill ? "matches" : scope, disclosures: nextFolders,
+      scope: bySkill ? "matches" : scope, folder: nextFolder,
       visits: [...visits, visit].slice(-12), order: pair.project === project.id ? current.order : [],
     } });
   }
@@ -134,7 +175,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     setExpanded(false);
     pending.current = last;
     choose({ project: last.project, skill: last.skill,
-      connection: { scope: last.scope, disclosures: last.disclosures, visits: visits.slice(0, -1), order: last.order } });
+      connection: { scope: last.scope, folder: last.folder, visits: visits.slice(0, -1), order: last.order } });
   }
   useLayoutEffect(() => {
     const task = pending.current, el = root.current;
@@ -143,8 +184,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
       const dest = '[data-folder="' + CSS.escape(focusFolder.current) + '"]';
       focusFolder.current = null;
       const heading = el.querySelector<HTMLButtonElement>(dest);
-      // Escape from a distant row should take keyboard focus back to its heading.
-      heading?.focus({ preventScroll: heading.getBoundingClientRect().top >= 0 });
+      if (heading && !task) return focusHeading(heading);
     }
     if (!task) return;
     pending.current = null;
@@ -218,7 +258,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
       const open = target.closest(".folder-group[data-open]") ?? root.current?.querySelector(openGroup);
       const key = open?.querySelector<HTMLElement>("[data-folder]")?.dataset.folder as FolderKey | undefined;
       if (expanded) toggleGallery();
-      else if (key) toggleFolder(key, false);
+      else if (key) toggleFolder(key, "closed");
       else if (visits.length) undo();
       else return;
       e.preventDefault();
@@ -326,7 +366,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
         <ConnectionPaths items={group.gallery ? [{project}] : group.items} active={group.gallery ? 0 : activeIndex} />
         {group.gallery ? <ProjectGallery id={id + "-matches"} lang={lang} atlas={atlas} data={data}
           projects={all ? atlas.projects : group.matches} matches={group.ids} all={all}
-          disclosures={disclosures} onFolder={toggleFolder} expanded={expanded} onExpand={toggleGallery}
+          folder={folder} onFolder={toggleFolder} expanded={expanded} onExpand={toggleGallery}
           onPick={changeProject} onFind={() => setFinder(all ? "all" : "related")} />
         : <div className="graph-projects" id={id + "-matches"} role="group"
           aria-label={ko ? `${skill.name} 사용 프로젝트` : `Projects using ${skill.name}`}>

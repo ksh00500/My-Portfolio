@@ -432,7 +432,7 @@
   }
   .folder-lip { transform-origin: 50% 94%; }
   .folder-index {
-    --slide: .38s cubic-bezier(.22,.76,.2,1);
+    --slide: .42s cubic-bezier(.32,.08,.2,1);
     --compact: clamp(46px,4.35cqi,62px);
     --folded-icon: clamp(30px,2.9cqi,42px);
     --slot: clamp(42px,3.55cqi,50px);
@@ -533,6 +533,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Do not let a section below the list become the page's scroll anchor. */
+  :root:has(.folder-index[data-switching]) { overflow-anchor: none; }
   .folder-panel { display: grid; grid-template-rows: 0fr; }
   .folder-clip { min-width: 0; min-height: 0; overflow: clip; }
   .catalogue-projects .gallery-section {
@@ -563,7 +565,7 @@
   .folder-index[data-browsing] .folder-title { font-size: clamp(16px,1.45cqi,21px); }
   .folder-index[data-browsing] .folder-group::before { left: calc(2 * var(--pad) + var(--folded-icon)); }
   .folder-index[data-browsing] .folder-row[aria-expanded=false] .folder-glimpse { opacity: 1; }
-  .folder-index[data-browsing] .folder-row[data-current] .folder-title { color: var(--accent); }
+  .folder-index[data-browsing] :is(.folder-row[data-current], .folder-group[data-revealed]) .folder-title { color: var(--accent); }
   .folder-group[data-open] {
     background: color-mix(in srgb, var(--source) 7%, var(--tech-base));
     box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--source) 9%,transparent);
@@ -611,7 +613,7 @@
     font-weight: 580;
   }
   .folder-index .folder-group[data-open] .folder-arrow { transform: rotate(-90deg); color: var(--accent); }
-  .gallery-body[data-mode=matches] .folder-group[data-overflow][data-open] {
+  .gallery-body[data-mode=matches] .folder-group[data-revealed] {
     background: color-mix(in srgb,var(--source) 4.5%,var(--tech-base));
   }
   .linked-projects { margin-inline: var(--inset) 3px; }
@@ -1122,8 +1124,8 @@
   .folder-row .folder-names { transition: height var(--slide), opacity .15s; }
   .folder-glimpse { transition: opacity .14s; }
   .folder-index[data-browsing] .folder-row[aria-expanded=false] .folder-glimpse { transition-delay: .12s; }
-  .folder-panel .gallery-section { transition: opacity .2s, transform var(--slide); }
-  .folder-group[data-open] .folder-panel .gallery-section { transition-delay: .04s; }
+  .folder-panel .gallery-section { transition: opacity .25s ease-in .04s, transform var(--slide); }
+  .folder-group[data-open] .folder-panel .gallery-section { transition: opacity .23s ease-out .03s, transform var(--slide); }
   @starting-style {
     .folder-group[data-open] .folder-panel .gallery-section { opacity: 0; transform: translateY(-6px); }
   }

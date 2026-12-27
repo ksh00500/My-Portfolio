@@ -6,8 +6,9 @@ export type Pair = NonNullable<ReturnType<typeof projectOrbit>>;
 
 // The opening diagram keeps its short branches until a skill is explicitly chosen.
 export type ProjectScope = "intro" | "matches" | "all";
-export type FolderState = Partial<Record<FolderKey, boolean>>;
-type Browsing = { scope: ProjectScope; disclosures?: FolderState; order: string[] };
+// A fresh skill shows previews until the visitor chooses a single category.
+export type FolderSelection = "auto" | "closed" | FolderKey;
+type Browsing = { scope: ProjectScope; folder?: FolderSelection; order: string[] };
 export type Visit = Browsing & { project: string; skill: string; target: string; top: number };
 export type ConnectionState = Browsing & { visits: Visit[] };
 
@@ -60,10 +61,19 @@ export function needsWideNames(titles: string[]) {
 }
 
 // Split only after a complete row. The same column count drives both grids.
-export function folderLayout(total: number, width: number, wide: boolean, linked: boolean, override?: boolean) {
+export function folderLayout(total: number, width: number, wide: boolean, linked: boolean) {
   const columns = wide ? (width >= 460 ? 2 : 1) : width >= 560 ? 4 : width >= 348 ? 3 : 2;
   const preview = linked && total > columns ? columns : 0;
-  return { columns, preview, open: override ?? (linked && !preview) };
+  return { columns, preview };
+}
+
+// A visible short row in a skill overview can be selected just like a long one.
+// After that, only the selected heading controls an open panel.
+export function folderDisclosure(folder: FolderSelection, key: FolderKey, initial: boolean, only: boolean) {
+  const open = folder === "auto" ? initial : folder === key;
+  const focused = open && (only || folder === key);
+  const next: FolderSelection = focused ? "closed" : key;
+  return { open, focused, next };
 }
 
 // Keep the clockwise order intact when turning the wheel to a new skill.

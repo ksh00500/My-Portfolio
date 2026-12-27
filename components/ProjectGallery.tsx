@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { projectName } from "@/lib/presentation";
-import { folderLayout, needsWideNames, projectFolders, type Atlas, type FolderKey, type FolderState, type Pair } from "@/lib/stack-connections";
+import { folderDisclosure, folderLayout, needsWideNames, projectFolders, type Atlas, type FolderKey, type FolderSelection, type Pair } from "@/lib/stack-connections";
 import type { Locale, Project } from "@/lib/types";
 import { compact } from "./SkillJourneys";
 import { ProjectCover } from "./SkillProject";
@@ -9,15 +9,15 @@ import { ProjectFolder } from "./ProjectFolder";
 type Props = {
   id: string; lang: Locale; atlas: Atlas; data: Pair;
   projects: Project[]; matches: Set<string>; all: boolean;
-  disclosures: FolderState; onFolder: (key: FolderKey, open: boolean) => void;
+  folder: FolderSelection; onFolder: (key: FolderKey, next: FolderSelection) => void;
   expanded: boolean; onExpand: () => void;
   onPick: (id: string) => void; onFind: () => void;
 };
 type Group = ReturnType<typeof projectFolders>[number];
 
-function FolderRow({ group, lang, matches, active, all, onFolder, open, more, panelId }: {
+function FolderRow({ group, lang, matches, active, all, onFolder, open, next, more, panelId }: {
   group: Group; lang: Locale; matches: Set<string>; active: string; all: boolean;
-  onFolder: Props["onFolder"]; open: boolean; more: number; panelId: string;
+  onFolder: Props["onFolder"]; open: boolean; next: FolderSelection; more: number; panelId: string;
 }) {
   const ko = lang === "ko";
   const total = group.projects.length;
@@ -28,7 +28,7 @@ function FolderRow({ group, lang, matches, active, all, onFolder, open, more, pa
     aria-label={label + (all ? ko ? ", " + linked + "개 연결" : ", " + linked + " linked" : "")}
     aria-describedby={more ? panelId + "-more" : undefined}
     aria-expanded={open} aria-controls={panelId} id={panelId + "-heading"}
-    onClick={() => onFolder(group.key, !open)}>
+    onClick={() => onFolder(group.key, next)}>
     <ProjectFolder kind={group.key}/>
     <span className="folder-copy">
       <span className="folder-title">{group[lang]} <b>{total}</b>
@@ -110,13 +110,14 @@ function useArtwork(count: number, layout: string, expanded: boolean) {
         return next;
       });
     }, { root: expanded ? el : null, rootMargin: "350px 0px" });
-    el.querySelectorAll(".gallery-tile").forEach(tile => observer.observe(tile));
+    // Exiting rows are inert. Scrolling past them should not load their artwork.
+    el.querySelectorAll(".gallery-tile:not([inert] *)").forEach(tile => observer.observe(tile));
     return () => observer.disconnect();
   }, [count, layout, expanded]);
   return { area, visible: count > 128 ? visible : null };
 }
 
-export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, disclosures, onFolder, expanded, onExpand, onPick, onFind }: Props) {
+export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, folder, onFolder, expanded, onExpand, onPick, onFind }: Props) {
   const ko = lang === "ko";
   const { project, skill } = data;
   const groups = useMemo(() => projectFolders(projects, matches, project.id), [projects, matches, project.id]);
@@ -125,7 +126,7 @@ export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, 
   const count = projects.length;
   const names = useMemo(() => new Map(atlas.techs.map(t => [t.id, compact(t)])), [atlas]);
   const mode = expanded ? "expanded" : linked ? "matches" : "folders";
-  const layout = [mode, skill.id, all, width, JSON.stringify(disclosures)].join("/");
+  const layout = [mode, skill.id, all, width, folder].join("/");
   const { area, visible } = useArtwork(count, layout, expanded);
   const [preview, setPreview] = useState<Project | null>(null);
   const inspect = preview && projects.includes(preview) ? preview : project;
@@ -217,13 +218,14 @@ export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, 
       {groups.map(group => {
         const items = group.projects;
         const wide = wideTitles(group);
-        const { columns, preview, open } = folderLayout(items.length, width, wide, linked,
-          disclosures[group.key] ?? (all && groups.length === 1 ? true : undefined));
+        const { columns, preview } = folderLayout(items.length, width, wide, linked);
+        const only = groups.length === 1;
+        const { open, focused, next } = folderDisclosure(folder, group.key, linked ? !preview : only, only);
         const panelId = id + "-" + group.key;
         return <div className="folder-group" key={group.key} data-open={open || undefined}
-          data-revealed={open && (all || !!preview) || undefined} data-overflow={!!preview || undefined} style={{ "--columns": columns } as CSSProperties}>
+          data-revealed={focused || undefined} style={{ "--columns": columns } as CSSProperties}>
           <FolderRow group={group} lang={lang} matches={matches} active={project.id} all={all}
-            open={open} panelId={panelId} more={preview ? items.length - preview : 0} onFolder={onFolder}/>
+            open={open} next={next} panelId={panelId} more={preview ? items.length - preview : 0} onFolder={onFolder}/>
           <div className={linked ? "linked-projects" : "catalogue-projects"}>
             {preview > 0 && section(group, items.slice(0, preview), wide)}
             <FolderPanel id={panelId} open={open} render={() =>
@@ -233,7 +235,7 @@ export function ProjectGallery({ id, lang, atlas, data, projects, matches, all, 
         </div>;
       })}
     </div>;
-  }, [linked, disclosures, width, count, expanded, groups, lang, project.id, matches, atlas, ko, all, id, visible, names, onFolder, area]);
+  }, [linked, folder, width, count, expanded, groups, lang, project.id, matches, atlas, ko, all, id, visible, names, onFolder, area]);
 
   return <div className="project-gallery" id={id} role="group" aria-label={label} data-all={all || undefined}>
     <div className="gallery-body" data-mode={mode} ref={body} id={id + "-tiles"}
