@@ -522,7 +522,7 @@
     white-space: nowrap;
   }
   .folder-panel { display: grid; grid-template-rows: 0fr; }
-  .folder-clip { min-height: 0; overflow: clip; }
+  .folder-clip { min-width: 0; min-height: 0; overflow: clip; }
   .folder-panel .gallery-scroll {
     max-height: var(--window);
     padding: 3px 4px 5px;
@@ -567,6 +567,101 @@
   .folder-group[data-open] .folder-arrow { transform: rotate(90deg); color: var(--accent); }
   .folder-group[data-open] .folder-sheets { transform: translateY(-4px); }
   .folder-group[data-open] .folder-lip { transform: scaleY(.8); }
+
+  /* Skill results share one open row per category. Only the list of
+     projects pans, so the heading and its count always stay in view. */
+  .gallery-body[data-mode=matches] .folder-index {
+    --pad: clamp(6px, .83cqi, 12px);
+    --compact: clamp(41px, 3.8cqi, 52px);
+    --folded-icon: clamp(27px, 2.65cqi, 36px);
+    --slot: clamp(54px, 4.85cqi, 66px);
+    --thumb: clamp(30px, 2.8cqi, 40px);
+    --inset: calc(var(--folded-icon) + 2 * var(--pad) - 8px);
+    --space: clamp(9px, 1cqi, 16px);
+  }
+  .gallery-body[data-mode=matches] .folder-index[data-dense] {
+    --compact: clamp(36px, 3.35cqi, 45px);
+    --slot: clamp(42px, 3.72cqi, 52px);
+    --thumb: clamp(25px, 2.22cqi, 31px);
+    --space: clamp(6px, .63cqi, 10px);
+  }
+  .gallery-body[data-mode=matches] .folder-group {
+    background: none;
+    box-shadow: none;
+    padding-block: calc(var(--space) / 2);
+  }
+  .gallery-body[data-mode=matches] .folder-group + .folder-group::before { opacity: 1; }
+  .gallery-body[data-mode=matches] .folder-row { border-radius: 9px; }
+  .gallery-body[data-mode=matches] .folder-arrow { width: 16px; color: var(--muted); }
+  .gallery-body[data-mode=matches] .folder-title b {
+    font-weight: 590;
+    color: var(--accent);
+    letter-spacing: -.01em;
+  }
+  .match-strip {
+    position: relative;
+    margin-inline: var(--inset) 3px;
+  }
+  .match-scroll {
+    position: relative;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 30px;
+    padding: 3px;
+  }
+  .match-scroll::-webkit-scrollbar { display: none; }
+  .match-scroll .gallery-section { width: max-content; min-width: 100%; }
+  .match-strip .gallery-grid {
+    display: flex;
+    gap: clamp(4px, .7cqi, 12px);
+  }
+  .match-strip .gallery-grid .gallery-tile {
+    scroll-snap-align: start;
+    width: max-content;
+    max-width: min(302px, 32cqi);
+    padding: 3px 10px;
+    scroll-margin-block: 0;
+    flex: none;
+  }
+  .match-strip .gallery-grid[data-summary] .gallery-tile {
+    max-width: min(268px, 20.1cqi);
+    flex: 1 1 0;
+  }
+  .match-strip .gallery-grid[data-summary] .gallery-tile:only-child {
+    max-width: min(100%, 39cqi);
+    flex: 0 0 auto;
+    padding-inline-end: 16px;
+  }
+  .match-strip .gallery-grid[data-summary] small {
+    font-size: clamp(12px, 1.06cqi, 15px);
+    color: var(--muted);
+    font-weight: 480;
+  }
+  .match-strip .gallery-tile[aria-pressed=true] { background: color-mix(in srgb, var(--source) 9%, var(--tech-base)); }
+  .match-strip .gallery-tile:focus-visible { outline-offset: -1px; }
+  .match-strip .gallery-tile[data-partial]:not(:focus-visible) { opacity: 0; pointer-events: none; }
+  .match-more {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    translate: 0 -50%;
+    width: 30px;
+    height: 100%;
+    color: var(--accent);
+  }
+  .match-more[data-prev] { left: 0; right: auto; transform: rotate(180deg); }
+  .match-more svg {
+    margin: auto;
+    padding: 5px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--tech-base);
+    box-shadow: 0 0 0 1px var(--tech-line), 0 2px 6px #16362d14;
+  }
+  .match-more:hover svg { background: #e9f1ed; }
   .folder-heading {
     display: flex;
     align-items: center;
@@ -921,6 +1016,36 @@
     }
     .folder-panel .gallery-grid[data-summary] small { font-size: 12.5px; }
     .folder-panel .gallery-grid:not([data-wide],[data-summary]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .gallery-body[data-mode=matches] .folder-index {
+      --compact: clamp(36px, 10.75cqi, 45px);
+      --slot: clamp(40px, 11.8cqi, 50px);
+      --folded-icon: clamp(24px, 7.6cqi, 32px);
+      --thumb: clamp(23px, 6.9cqi, 32px);
+      --pad: 7px;
+      --space: 8px;
+      --inset: clamp(10px, 5cqi, 28px);
+    }
+    .gallery-body[data-mode=matches] .folder-index[data-dense] {
+      --compact: clamp(32px, 9.8cqi, 42px);
+      --slot: clamp(34px, 10.3cqi, 44px);
+      --thumb: clamp(21px, 6.4cqi, 28px);
+      --space: 3px;
+    }
+    .match-strip .gallery-grid .gallery-tile,
+    .match-strip .gallery-grid[data-summary] .gallery-tile,
+    .match-strip .gallery-grid[data-summary] .gallery-tile:only-child {
+      flex: none;
+      max-width: min(calc(100cqi - 100px), 334px);
+      padding: 2px 5px;
+    }
+    .match-strip .gallery-grid[data-summary] small { display: none; }
+    .match-strip .gallery-grid { gap: 2px; }
+    .folder-index[data-dense] .match-scroll { padding-block: 2px; }
+    @media (max-height: 855px) {
+      .gallery-body[data-mode=matches] .folder-index[data-dense] { --slot: 33px; --space: 2px; }
+    }
+    .gallery-body[data-mode=matches] .folder-row { padding-block: 2px; }
+    .gallery-body[data-mode=matches] .folder-arrow { width: 14px; }
     .folder-heading { min-height: 39px; padding: 0 3px 4px; gap: 7px; }
     .gallery-body[data-mode="detail"] { --slot: clamp(44px, 12.5cqi, 59px); --thumb: clamp(22px, 6.9cqi, 32px); }
     .gallery-body[data-small] { --slot: clamp(59px, 16cqi, 71px); --thumb: clamp(32px, 10cqi, 44px); }
@@ -1037,6 +1162,7 @@
   }
 }
 @media screen and (prefers-reduced-motion: no-preference) {
+  .match-strip .gallery-grid .gallery-tile { transition: opacity .14s ease-out, background-color .22s; }
   .folder-row { transition: background-color .18s, min-height var(--slide), padding var(--slide); }
   .folder-panel { transition: grid-template-rows var(--slide); }
   .folder-group { transition: background-color .25s, box-shadow .25s; }

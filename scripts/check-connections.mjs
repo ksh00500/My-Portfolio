@@ -78,10 +78,24 @@ assert.deepEqual(ids(group.matches), all);
 assert.deepEqual(group.items, []);
 const senro = projectOrbit(atlas, "senro", "React");
 assert.equal(projectsUsing(atlas, senro).gallery, false);
-assert.equal(projectsUsing(atlas, senro, true).gallery, true);
-assert.equal(projectsUsing(atlas, senro, true).ids.size, 4);
+assert.equal(projectsUsing(atlas, senro, "all").gallery, true);
+assert.equal(projectsUsing(atlas, senro, "all").ids.size, 4);
 const seed = JSON.parse(readFileSync(new URL("../seed/source-data.json", import.meta.url), "utf8"));
 const publicProjects = seed.projects.filter(p => p.is_public).map(p => ({ ...p, id: p.slug }));
+// Picking a skill always requests its categories, even for the active skill,
+// a single result, or a project with more than one technology.
+const recorded = { ...atlas, projects: publicProjects };
+for (const [project, skill] of previewPairs) {
+  const pair = projectOrbit(recorded, project, skill);
+  const result = projectsUsing(recorded, pair, "matches");
+  assert.equal(result.gallery, true);
+  const groups = projectFolders(result.matches, result.ids, project);
+  const titles = groups.flatMap(g => ids(g.projects));
+  assert.equal(titles.length, usersOf(skill).size);
+  assert.deepEqual(new Set(titles), usersOf(skill));
+  assert.ok(groups.every(g => g.projects.length && g.linked.length === g.projects.length));
+  assert.equal(groups.filter(g => g.active).length, 1);
+}
 const folders = projectFolders(publicProjects, usersOf("React"), "senro");
 assert.deepEqual(folders.map(g => [g.key, g.projects.length, g.linked.length]), [
   ["products", 4, 1], ["personal", 8, 1], ["teams", 2, 2], ["academic", 4, 0], ["work", 1, 0],
@@ -95,6 +109,12 @@ assert.equal(folderFor({project_type:" Personal "}), "personal");
 for (const type of ["", null, "Future", undefined]) assert.equal(folderFor({ project_type: type }), "other");
 assert.deepEqual(projectFolders([], new Set(), "none"), []);
 const related = publicProjects.filter(p => usersOf("React").has(p.id));
+const aws = projectOrbit(recorded, "senro", "AWS (EC2 · S3 · RDS · Lambda)");
+const deployed = projectsUsing(recorded, aws, "matches");
+assert.deepEqual(projectFolders(deployed.matches, deployed.ids, aws.project.id).map(g => g.key),
+  ["products", "personal", "teams", "academic"]);
+assert.equal(deployed.ids.has("setstop"), false);
+assert.equal(deployed.ids.has("blueprinter"), true);
 assert.deepEqual(projectFolders(related, usersOf("React"), "setstop").map(g => g.key), ["products","personal","teams"]);
 const team = projectFolders(related, usersOf("React"), "setstop")[2];
 assert.equal(team.preview[0].id, "setstop");

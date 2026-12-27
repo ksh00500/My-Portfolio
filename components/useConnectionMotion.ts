@@ -42,7 +42,7 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
     const compact = getComputedStyle(canvas).gridTemplateRows.split(" ").length > 1;
     const project = view.project !== prev.project;
     const skill = view.skill !== prev.skill;
-    const scope = view.all !== prev.all;
+    const scope = view.all !== prev.all || view.gallery !== prev.gallery;
     const resize = view.expanded !== prev.expanded;
     const turn = prev.order.indexOf(view.skill);
     const rotate = !project && skill && turn > 0 && prev.order.length === view.order.length;
@@ -96,13 +96,25 @@ export function useConnectionMotion(root: RefObject<HTMLDivElement | null>, view
     // Reserve the outgoing height during a collapse so the content below
     // doesn't jump over the grid when switching back to individual branches.
     const deltaHeight = last.height - canvas.offsetHeight;
-    if (deltaHeight > 16 && (scope || view.gallery !== prev.gallery)) {
+    if (deltaHeight > 16 && (scope || skill)) {
       const margin = parseFloat(getComputedStyle(canvas).marginBottom);
       play(canvas, [{ marginBottom: margin + deltaHeight + "px" }, { marginBottom: margin + "px" }], 360);
     }
-    if (project || scope || view.gallery !== prev.gallery) play(el.querySelector(".graph-foot"), enter(0, 8), 325, 65);
+    if (project || scope) play(el.querySelector(".graph-foot"), enter(0, 8), 325, 65);
     if (!resize && (skill || scope)) {
-      if (scope || !view.all) {
+      const matches = canvas.querySelector('.gallery-body[data-mode="matches"]');
+      if (matches) {
+        // Reveal the names from their headings as the wheel settles.
+        matches.querySelectorAll(".folder-group").forEach((group, i) => {
+          const delay = (rotate ? 105 : 35) + i * 38;
+          play(group.querySelector(".folder-row"), enter(0, -5), 290, delay);
+          play(group.querySelector(".match-strip"), [
+            { opacity: 0, transform: "translateY(-7px)", clipPath: "inset(0 0 100% 0)" },
+            { opacity: 1, transform: "none", clipPath: "inset(0 0 0% 0)" },
+          ], 375, delay + 45);
+        });
+        play(canvas.querySelector(".gallery-tools"), enter(0, 4), 280, 145);
+      } else if (scope || !view.all) {
         play(canvas.querySelector(".project-gallery"), enter(compact ? 0 : 12, compact ? 10 : 0, .98), 395, 45);
       }
       canvas.querySelectorAll(".graph-work").forEach((row, i) => {

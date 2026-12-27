@@ -4,11 +4,11 @@ import type { Project, Technology } from "./types";
 export type Atlas = ReturnType<typeof buildTechAtlas>;
 export type Pair = NonNullable<ReturnType<typeof projectOrbit>>;
 
-export type Visit = {
-  project: string; skill: string; all: boolean; order: string[];
-  target: string; top: number; folder?: FolderKey;
-};
-export type ConnectionState = { visits: Visit[]; order: string[]; all: boolean; folder?: FolderKey };
+// The opening diagram keeps its short branches until a skill is explicitly chosen.
+export type ProjectScope = "intro" | "matches" | "all";
+type Browsing = { scope: ProjectScope; folder?: FolderKey; folded?: FolderKey[]; order: string[] };
+export type Visit = Browsing & { project: string; skill: string; target: string; top: number };
+export type ConnectionState = Browsing & { visits: Visit[] };
 
 // These are presentation groups only. The recorded project type and the
 // explicit project/technology edges never depend on the grouping.
@@ -85,10 +85,10 @@ export function followSkill(pair: Pair, skill: Technology) {
   };
 }
 
-export function projectsUsing(atlas: Atlas, data: Pair, all = false) {
+export function projectsUsing(atlas: Atlas, data: Pair, scope: ProjectScope = "intro") {
   const ids = new Set(atlas.byTech.get(data.skill.id)?.map(link => link.projectId));
   const matches = atlas.projects.filter(project => ids.has(project.id));
-  const gallery = all || matches.length > 4;
+  const gallery = scope !== "intro" || matches.length > 4;
   // The gallery only needs membership. Avoid rebuilding every project's mini-stack.
   const items = gallery ? [] : matches.map(project => {
     const linked = new Set(atlas.byProject.get(project.id)?.map(link => link.technologyId));
