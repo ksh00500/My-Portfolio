@@ -210,7 +210,7 @@
     .project-card-body, .archive-row, .experience-archive-row,
     .recognition-item, .award-row, .case-columns, .case-metrics,
     .opening-topline, .opening-bottom, .opening-next, .opening-footer,
-    .feature-sequence-heading, .sequence, .sequence-act, .sequence-metrics
+    .spotlight, .prize-row, .case-name
   ) > * {
     min-width: 0;
   }

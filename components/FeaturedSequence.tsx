@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useRef, type KeyboardEvent } from "react";
+import { ProjectArtwork } from "./ProjectArtwork";
+import { useTabState } from "./PortfolioNavState";
+import { useSwipe } from "./useSwipe";
 import type { Locale } from "@/lib/types";
 
 export interface FeaturedStory {
@@ -19,189 +23,166 @@ export interface FeaturedStory {
   liveUrl: string | null;
 }
 
-/** Scroll selects a scene; it never changes the scroll position or locks the page. */
-export function FeaturedSequence({
-  story,
-  lang,
-}: {
-  story: FeaturedStory;
-  lang: Locale;
-}) {
-  const root = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(0);
-  const ko = lang === "ko";
-  useEffect(() => {
-    const sections = Array.from(
-      root.current?.querySelectorAll<HTMLElement>("[data-act]") || [],
-    );
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const center = innerHeight * 0.54;
-      const visible = sections.findIndex((section) => {
-        const r = section.getBoundingClientRect();
-        return r.top <= center && r.bottom > center;
-      });
-      if (visible >= 0) setActive(visible);
-    };
-    const scroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    addEventListener("scroll", scroll, { passive: true });
-    addEventListener("resize", scroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      removeEventListener("scroll", scroll);
-      removeEventListener("resize", scroll);
-    };
-  }, []);
-  const labels = ko
-    ? ["서비스", "구현", "결과"]
-    : ["Overview", "Implementation", "Results"];
+function LobbyPreview({ ko }: { ko: boolean }) {
+  const viewer = useRef<HTMLDialogElement>(null);
+  const alt = ko ? "SENRO 모바일 로비의 AI 대국과 온라인 대국 선택 화면" : "SENRO mobile lobby with AI and online matches";
+  const label = ko ? "실제 화면 확대" : "Enlarge screenshot";
   return (
-    <div className="sequence" ref={root}>
-      <div
-        className="sequence-visual"
-        aria-hidden="true"
-        data-active-act={active}
+    <div className="senro-stage">
+      <button type="button" onClick={() => viewer.current?.showModal()} aria-haspopup="dialog" aria-label={label}>
+        <span className="senro-board" aria-hidden="true" />
+        <span className="product-phone">
+          <Image src="/images/senro-lobby.jpg" alt={alt} width={375} height={844} unoptimized />
+        </span>
+        <span className="enlarge">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" /></svg>
+          {label}
+        </span>
+      </button>
+      <dialog
+        className="lobby-viewer"
+        ref={viewer}
+        aria-label={alt}
+        onClick={(event) => { if (event.target === event.currentTarget) viewer.current?.close(); }}
       >
-        <div className="sequence-visual-top">
-          <span>FEATURED PROJECT</span>
-          <span>ACT {String(active + 1).padStart(2, "0")} / 03</span>
-        </div>
-        <div className="sequence-art">
-          <div className="sequence-paths">
-            <i />
-            <i />
-            <i />
-          </div>
-          <span className="sequence-crosshair crosshair-one" />
-          <span className="sequence-crosshair crosshair-two" />
-          <span className="sequence-orbit" />
-          <div className="sequence-wordmark">{story.name}</div>
-          <div className="sequence-platforms">
-            <span>01 / {labels[0]}</span>
-            <span>02 / {labels[1]}</span>
-            <span>03 / {labels[2]}</span>
-          </div>
-        </div>
-        <div className="sequence-visual-bottom">
-          <span>{story.status}</span>
-          <span>{labels[active]}</span>
-          <span>↗</span>
-        </div>
-        <div className="sequence-ticks">
-          {labels.map((label, index) => (
-            <span key={label} className={index === active ? "active" : ""} />
-          ))}
+        <button type="button" onClick={() => viewer.current?.close()}>
+          {ko ? "닫기" : "Close"} <span aria-hidden="true">×</span>
+        </button>
+        <Image src="/images/senro-lobby.jpg" alt={alt} width={375} height={844} unoptimized />
+      </dialog>
+    </div>
+  );
+}
+
+export function FeaturedSequence({ story, lang }: { story: FeaturedStory; lang: Locale }) {
+  const ko = lang === "ko";
+  const senro = story.slug === "senro" && /^https:\/\/(www\.)?senro\.site\/?$/i.test(story.liveUrl ?? "");
+  const originalSummary = ko
+    ? "단독 기획·개발·배포·운영한 실시간 웹·Android 게임. AI 대전 엔진 제공."
+    : "A real-time web and Android game independently planned, built, launched, and operated, featuring an AI opponent.";
+  const summary = senro && story.summary === originalSummary
+    ? ko ? "웹과 안드로이드에서 즐기는 실시간 타일 전략 게임" : "A real-time tile strategy game for web and Android"
+    : story.summary;
+  const hasRole = Boolean(story.role || story.contributions || story.technologies.length);
+  const hasResults = Boolean(story.metrics.length || story.result);
+  const sections = [
+    { key: "intro", label: ko ? "서비스 소개" : "Overview" },
+    ...(hasRole ? [{ key: "role", label: ko ? "담당 역할" : "My role" }] : []),
+    ...(hasResults ? [{ key: "results", label: ko ? "성과" : "Results" }] : []),
+  ];
+  const [current, choose] = useTabState("featured-" + story.slug, "intro");
+  const tabs = useRef<HTMLDivElement>(null);
+  const index = Math.max(0, sections.findIndex((section) => section.key === current));
+  const offset = (n: number) => (index + n + sections.length) % sections.length;
+  const swipe = useSwipe((step) => choose(sections[offset(step)].key));
+  function navigate(event: KeyboardEvent) {
+    const target = new Map([
+      ["ArrowRight", offset(1)], ["ArrowLeft", offset(-1)], ["Home", 0], ["End", sections.length - 1],
+    ]).get(event.key);
+    if (target === undefined) return;
+    event.preventDefault();
+    choose(sections[target].key);
+    tabs.current?.querySelectorAll("button")[target]?.focus({ preventScroll: true });
+  }
+  return (
+    <div className="spotlight" data-topic={sections[index].key}>
+      <div className="spotlight-title">
+        <span className="eyebrow">02 / FEATURED PROJECT</span>
+        <div>
+          <h2 id="featured-title">{story.name}</h2>
+          <span className="project-state" data-live={!!story.liveUrl}>{story.status}</span>
         </div>
       </div>
-      <div className="sequence-script">
-        <article className="sequence-act" id="featured-act-1" data-act="0">
-          <div className="act-marker">
-            <span>ACT 01</span>
-            <span>THE PRODUCT</span>
-          </div>
-          <h3>{ko ? "서비스 소개" : "The product"}</h3>
-          <p className="sequence-lead">{story.summary}</p>
-          {story.description && story.description !== story.summary && (
-            <p>{story.description}</p>
-          )}
-          <dl>
-            <dt>{ko ? "프로젝트" : "Project"}</dt>
-            <dd>{story.name}</dd>
-            <dt>{ko ? "기간" : "Period"}</dt>
-            <dd>{story.period}</dd>
-          </dl>
-          <Link className="text-link" href={`/${lang}/projects/${story.slug}`}>
-            {ko ? "전체 프로젝트 내용" : "Read the case study"}
-            <span aria-hidden="true">↗</span>
-          </Link>
-        </article>
-        <article className="sequence-act" id="featured-act-2" data-act="1">
-          <div className="act-marker">
-            <span>ACT 02</span>
-            <span>THE IMPLEMENTATION</span>
-          </div>
-          <h3>{ko ? "담당 역할과 구현" : "Role & implementation"}</h3>
-          {story.role && (
-            <div className="sequence-role">
-              <small>{ko ? "담당 역할" : "My role"}</small>
-              <strong>{story.role}</strong>
-            </div>
-          )}
-          {story.contributions && <p>{story.contributions}</p>}
-          {story.technologies.length > 0 && (
-            <div className="tech-pills">
-              {story.technologies.map((name) => (
-                <span key={name}>{name}</span>
-              ))}
-            </div>
-          )}
-          {!story.contributions && !story.technologies.length && (
-            <p className="sequence-note">
-              {ko
-                ? "구체적인 구현 내용은 아직 등록되지 않았습니다."
-                : "Detailed implementation notes have not been added yet."}
-            </p>
-          )}
-        </article>
-        <article className="sequence-act" id="featured-act-3" data-act="2">
-          <div className="act-marker">
-            <span>ACT 03</span>
-            <span>THE RESULT</span>
-          </div>
-          <h3>{ko ? "결과와 기록" : "Results & records"}</h3>
-          {story.result && <p>{story.result}</p>}
-          {story.metrics.length > 0 && (
-            <>
-              <div className="sequence-metrics">
-                {story.metrics.map((metric) => (
-                  <div key={metric.id}>
-                    <strong>{metric.value}</strong>
-                    <span>
-                      {metric.name}
-                      {!metric.verified ? " *" : ""}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {story.metrics.some((metric) => !metric.verified) && (
-                <p className="sequence-note">
-                  {ko
-                    ? "* 프로젝트 기록 기준 수치입니다."
-                    : "* Values reported in the project records."}
-                </p>
-              )}
-            </>
-          )}
-          {!story.metrics.length && !story.result && (
-            <p>
-              {story.status} · {story.period}
-            </p>
-          )}
-          <div className="sequence-links">
-            <Link
-              href={`/${lang}/projects/${story.slug}`}
-              className="button light"
+      {senro ? (
+        <LobbyPreview ko={ko} />
+      ) : (
+        <div className="spotlight-cover"><ProjectArtwork slug={story.slug} /></div>
+      )}
+      <div className="story" {...swipe}>
+        <div className="story-nav" ref={tabs} role="tablist" aria-labelledby="featured-title" onKeyDown={navigate}>
+          {sections.map(({ key, label }, i) => (
+            <button
+              type="button" role="tab" key={key}
+              id={`story-tab-${key}`} aria-controls={`story-panel-${key}`}
+              aria-selected={index === i} tabIndex={index === i ? 0 : -1}
+              onClick={() => choose(key)}
             >
-              {ko ? "프로젝트 자세히 보기" : "Read the case study"}
-              <span aria-hidden="true">↗</span>
-            </Link>
-            {story.liveUrl && (
-              <a
-                href={story.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-link"
-              >
-                {ko ? "서비스 방문" : "Visit the site"}
-                <span aria-hidden="true">↗</span>
-              </a>
-            )}
-          </div>
-        </article>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="story-pages">
+          {sections.map(({ key, label }, i) => (
+            <article
+              role="tabpanel" key={key} tabIndex={0}
+              id={`story-panel-${key}`} aria-labelledby={`story-tab-${key}`}
+              data-active={i === index}
+            >
+              <h3>{label}</h3>
+              {key === "intro" && (
+                <>
+                  <p className="story-lead">{summary || story.name}</p>
+                  {story.description && story.description !== story.summary
+                    ? <p>{story.description}</p>
+                    : senro && <p>{ko
+                      ? "같은 색 타일을 세 개 이상 연결해 먼저 7점을 얻으면 이깁니다. AI와 연습하거나 친구를 초대해 대결할 수 있어요."
+                      : "Connect at least three tiles of one color and be first to seven points. Practice against the AI or invite a friend."}</p>}
+                  <p className="story-period">{story.period}</p>
+                </>
+              )}
+              {key === "role" && (
+                <>
+                  {story.role && <p className="story-lead">{story.role}</p>}
+                  {story.contributions && <p>{story.contributions}</p>}
+                  {story.technologies.length > 0 && <p>{story.technologies.join(" · ")}</p>}
+                  {senro && story.summary === originalSummary && !story.contributions && (
+                    <ol className="story-stages">
+                      {(ko ? ["기획", "개발", "배포", "운영"] : ["Plan", "Build", "Launch", "Operate"]).map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ol>
+                  )}
+                  <p className="story-period">{story.period}</p>
+                </>
+              )}
+              {key === "results" && (
+                <>
+                  {story.result && <p>{story.result}</p>}
+                  {!!story.metrics.length && (
+                    <dl className="results-grid">
+                      {story.metrics.map((m) => (
+                        <div key={m.id}>
+                          <dt>{m.name}{!m.verified && " *"}</dt>
+                          <dd>{m.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {story.metrics.some((m) => !m.verified) && (
+                    <p className="story-period">
+                      {ko ? "* 프로젝트 기록 기준 수치입니다." : "* Figures from project records."}
+                    </p>
+                  )}
+                </>
+              )}
+            </article>
+          ))}
+        </div>
+        <div className="story-actions">
+          <Link
+            href={`/${lang}/projects/${encodeURIComponent(story.slug)}`}
+            scroll={false}
+            data-project-origin="featured"
+            aria-haspopup="dialog"
+          >
+            {ko ? "프로젝트 상세" : "View project"} <span aria-hidden="true">↗</span>
+          </Link>
+          {story.liveUrl && (
+            <a href={story.liveUrl} target="_blank" rel="noopener noreferrer">
+              {ko ? "서비스 방문" : "Live site"} <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 341" fill="none">
+  <defs>
+    <linearGradient id="brass" x1=".13" y1=".09" x2=".86" y2=".97">
+      <stop stop-color="#a56516"/><stop offset=".1" stop-color="#fff0c0"/><stop offset=".2" stop-color="#f5cd85"/>
+      <stop offset=".38" stop-color="#be7d34"/><stop offset=".54" stop-color="#f7d285"/><stop offset=".68" stop-color="#ffecb1"/>
+      <stop offset=".87" stop-color="#bf8739"/><stop offset="1" stop-color="#f8c26f"/>
+    </linearGradient>
+    <linearGradient id="cut" x1=".08" y1=".6" x2=".94" y2=".32">
+      <stop stop-color="#77400c"/><stop offset=".18" stop-color="#e8a456"/><stop offset=".38" stop-color="#fff4c7"/>
+      <stop offset=".58" stop-color="#d59947"/><stop offset=".8" stop-color="#ad6722"/><stop offset="1" stop-color="#f5c97d"/>
+    </linearGradient>
+    <radialGradient id="inner" cx=".28" cy=".18" r=".88">
+      <stop stop-color="#4d573a"/><stop offset=".42" stop-color="#1c3b32"/><stop offset=".97" stop-color="#0c211c"/><stop offset="1" stop-color="#030e08"/>
+    </radialGradient>
+    <g id="leaf" fill="url(#brass)">
+      <path d="M117 245Q89 249 79 230Q102 229 117 245ZM116 242Q93 223 103 203Q118 218 116 242Z"/>
+    </g>
+    <g id="sprig">
+      <path d="M164 266Q48 232 92 123" stroke="url(#brass)" stroke-width="2"/>
+      <use href="#leaf" transform="rotate(0 160 179)"/>
+      <use href="#leaf" transform="rotate(16 160 179)"/>
+      <use href="#leaf" transform="rotate(32 160 179)"/>
+      <use href="#leaf" transform="rotate(48 160 179)"/>
+      <use href="#leaf" transform="rotate(64 160 179)"/>
+      <use href="#leaf" transform="rotate(80 160 179)"/>
+      <use href="#leaf" transform="rotate(96 160 179)"/>
+    </g>
+    <g id="mark">
+      <path d="M133 137v77m27-77v77m27-77v77" stroke="url(#brass)" stroke-width="4"/>
+      <g fill="url(#cut)" stroke="url(#brass)" stroke-width="1.8">
+        <rect x="123" y="148" width="20" height="29" rx="10"/>
+        <rect x="150" y="174" width="20" height="33" rx="10"/>
+        <rect x="177" y="142" width="20" height="29" rx="10"/>
+      </g>
+    </g>
+  </defs>
+  <circle cx="161" cy="178" r="146" fill="#754111"/>
+  <circle cx="161" cy="176" r="144" fill="url(#cut)" stroke="url(#brass)" stroke-width="4" stroke-dasharray="2 3"/>
+  <circle cx="160" cy="166" r="147" fill="url(#brass)" stroke="#ffdc96" stroke-width="2"/>
+  <circle cx="160" cy="166" r="139" fill="url(#cut)" stroke="#714210" stroke-width="2"/>
+  <circle cx="160" cy="166" r="128" fill="url(#inner)" stroke="url(#brass)" stroke-width="7"/>
+  <circle cx="160" cy="166" r="116" stroke="url(#brass)" stroke-dasharray="1.8 4" stroke-width="5"/>
+  <circle cx="160" cy="166" r="109" stroke="url(#brass)"/>
+  <use href="#sprig"/><use href="#sprig" transform="translate(320) scale(-1 1)"/>
+  <path fill="url(#brass)" d="M160 74l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1Z"/>
+  <use href="#mark"/>
+  <path d="M131 227h58m-40 9h22" stroke="url(#brass)" stroke-width="2"/>
+</svg>

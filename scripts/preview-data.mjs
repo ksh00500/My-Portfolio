@@ -1,4 +1,6 @@
 /** Local preview fixture only. No external connection, file database, or production writes. */
+import { addPreviewHistory } from "./preview-history.mjs";
+import { previewNames, previewPairs, previewWork } from "./preview-projects.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
@@ -14,17 +16,21 @@ export async function createPreviewData(db) {
     /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value : null;
   await db.exec(`
   CREATE TABLE profiles(id uuid PRIMARY KEY,name_ko text,name_en text,headline text,school_name text,department text,email text,github_url text,is_public boolean DEFAULT true,display_order integer DEFAULT 0,source_notion_id text);
-  CREATE TABLE projects(id uuid PRIMARY KEY,slug text UNIQUE NOT NULL,name text NOT NULL,name_en text,summary text,summary_en text,description text,description_en text,content_markdown text,project_type text,status text,is_featured boolean DEFAULT false,started_at date,ended_at date,period_label text,role text,role_en text,key_contributions text,result_summary text,lessons_learned text,github_url text,live_url text,store_url text,source_code_visibility text,display_order integer DEFAULT 0,is_public boolean DEFAULT true,source_notion_id text);
+  CREATE TABLE projects(id uuid PRIMARY KEY,slug text UNIQUE NOT NULL,name text NOT NULL,name_en text,summary text,summary_en text,description text,description_en text,content_markdown text,project_type text,status text,is_featured boolean DEFAULT false,started_at date,ended_at date,period_label text,role text,role_en text,key_contributions text,key_contributions_en text,result_summary text,lessons_learned text,github_url text,live_url text,store_url text,source_code_visibility text,display_order integer DEFAULT 0,is_public boolean DEFAULT true,source_notion_id text);
   CREATE TABLE technologies(id uuid PRIMARY KEY,name text,category text,proficiency text,description text,description_en text,display_order integer DEFAULT 0,is_public boolean DEFAULT true);
   CREATE TABLE project_technologies(project_id uuid REFERENCES projects(id),technology_id uuid REFERENCES technologies(id),usage_note text,is_primary boolean DEFAULT false,PRIMARY KEY(project_id,technology_id));
   CREATE TABLE project_metrics(id uuid PRIMARY KEY,project_id uuid REFERENCES projects(id),metric_key text,metric_name text,display_value text,comparison text,is_verified boolean DEFAULT false,is_public boolean DEFAULT true);
   CREATE TABLE experiences(id uuid PRIMARY KEY,name text,name_en text,category text,organization text,role text,started_at date,ended_at date,period_label text,status text,is_ongoing boolean DEFAULT false,is_highlight boolean DEFAULT false,is_public boolean DEFAULT true,display_order integer DEFAULT 0);
   CREATE TABLE employment(id uuid PRIMARY KEY,experience_id uuid REFERENCES experiences(id),company_name text,position text,description_ko text,description_en text,started_at date,ended_at date,is_public boolean DEFAULT true);
   CREATE TABLE education(id uuid PRIMARY KEY,experience_id uuid REFERENCES experiences(id),school_name text,department text,started_at date,ended_at date,status text,is_public boolean DEFAULT true);
-  CREATE TABLE leadership(id uuid PRIMARY KEY,experience_id uuid REFERENCES experiences(id),activity_name text,role text,status text,started_at date,ended_at date,is_public boolean DEFAULT true);
+  CREATE TABLE leadership(id uuid PRIMARY KEY,related_project_id uuid REFERENCES projects(id),experience_id uuid REFERENCES experiences(id),activity_name text,role text,status text,started_at date,ended_at date,is_public boolean DEFAULT true);
   CREATE TABLE recognitions(id uuid PRIMARY KEY,experience_id uuid REFERENCES experiences(id),title text,title_en text,recognition_type text,award_name text,award_name_en text,awarded_at date,related_project_id uuid REFERENCES projects(id),is_public boolean DEFAULT true);
   CREATE TABLE certifications(id uuid PRIMARY KEY,experience_id uuid REFERENCES experiences(id),name text,issuer text,issued_at date,status text,is_public boolean DEFAULT true);
-  CREATE TABLE participations(id uuid PRIMARY KEY,title text,started_at date,ended_at date,attendance_status text,is_public boolean DEFAULT true);
+  CREATE TABLE participations(id uuid PRIMARY KEY,experience_id uuid REFERENCES experiences(id),title text,started_at date,ended_at date,attendance_status text,is_public boolean DEFAULT true);
+  CREATE TABLE project_experiences(project_id uuid REFERENCES projects(id),experience_id uuid REFERENCES experiences(id),PRIMARY KEY(project_id,experience_id));
+  CREATE TABLE technology_evidence(id uuid PRIMARY KEY,technology_id uuid NOT NULL REFERENCES technologies(id),
+    experience_id uuid REFERENCES experiences(id),employment_id uuid REFERENCES employment(id),certification_id uuid REFERENCES certifications(id),
+    recognition_id uuid REFERENCES recognitions(id),evidence_note text,evidence_kind text,is_public boolean DEFAULT true);
   CREATE TABLE media_assets(id uuid PRIMARY KEY,file_name text,external_url text,is_public boolean DEFAULT false,created_at timestamptz DEFAULT now());
   CREATE TABLE asset_links(id uuid PRIMARY KEY,asset_id uuid REFERENCES media_assets(id),profile_id uuid REFERENCES profiles(id),project_id uuid REFERENCES projects(id),experience_id uuid REFERENCES experiences(id),recognition_id uuid REFERENCES recognitions(id),certification_id uuid REFERENCES certifications(id));
  `);
@@ -51,7 +57,7 @@ export async function createPreviewData(db) {
       id: uuid(p.id),
       slug: p.slug,
       name: p.name,
-      name_en: p.name_en || null,
+      name_en: p.name_en || previewNames[p.slug] || null,
       summary: p.summary_ko,
       summary_en: p.summary_en,
       description: p.description_ko,
@@ -63,9 +69,10 @@ export async function createPreviewData(db) {
       started_at: date(p.started_at),
       ended_at: date(p.ended_at),
       period_label: p.period_note_ko || null,
-      role: p.role,
-      role_en: p.role_en || null,
-      key_contributions: p.key_contributions || null,
+      role: p.role || previewWork[p.slug]?.[0] || null,
+      role_en: p.role_en || previewWork[p.slug]?.[1] || null,
+      key_contributions: p.key_contributions || previewWork[p.slug]?.[2] || null,
+      key_contributions_en: p.key_contributions_en || previewWork[p.slug]?.[3] || null,
       result_summary: p.result_summary || null,
       lessons_learned: p.lessons_learned || null,
       github_url: p.github_url,
@@ -84,17 +91,17 @@ export async function createPreviewData(db) {
       description_en: t.description_en,
       display_order: index,
     });
-  for (const t of data.technologies)
-    for (const slug of t.linked_project_slugs || []) {
-      const p = data.projects.find((p) => p.slug === slug);
-      if (p)
-        await insert("project_technologies", {
-          project_id: uuid(p.id),
-          technology_id: uuid(t.id),
-          usage_note: null,
-          is_primary: false,
-        });
-    }
+  for (const [slug, name, primary] of previewPairs) {
+    const p = data.projects.find((project) => project.slug === slug);
+    const t = data.technologies.find((tech) => tech.name === name);
+    if (!p || !t) throw Error(`Unknown preview pair: ${slug} / ${name}`);
+    await insert("project_technologies", {
+      project_id: uuid(p.id),
+      technology_id: uuid(t.id),
+      usage_note: null,
+      is_primary: primary,
+    });
+  }
   for (const [index, m] of data.project_metrics.entries())
     await insert("project_metrics", {
       id: uuid("metric-" + index),
@@ -163,6 +170,7 @@ export async function createPreviewData(db) {
       id: uuid(l.id),
       experience_id,
       activity_name: l.title,
+      related_project_id: l.id === "lead-01" ? uuid(data.projects.find((p) => p.slug === "setstop").id) : null,
       role: l.role,
       status: l.status || "completed",
       started_at: date(l.started_at),
@@ -181,6 +189,7 @@ export async function createPreviewData(db) {
       experience_id,
       title: r.title,
       recognition_type: r.type,
+      related_project_id: r.id === "rec-02" ? uuid(data.projects.find((p) => p.slug === "fresk").id) : null,
       award_name: r.award,
       award_name_en: r.award_en || null,
       awarded_at: date(r.date),
@@ -201,12 +210,5 @@ export async function createPreviewData(db) {
       status: c.status,
     });
   }
-  for (const p of data.programs)
-    await insert("participations", {
-      id: uuid(p.id),
-      title: p.title,
-      started_at: date(p.started_at),
-      ended_at: date(p.ended_at),
-      attendance_status: p.attendance_status || "unknown",
-    });
+  await addPreviewHistory({ data, insert, experience, uuid, date });
 }

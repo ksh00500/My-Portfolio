@@ -1,170 +1,192 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import type { Project, Locale } from "@/lib/types";
-import { projectSummary } from "@/lib/types";
-import { langData, projectPeriod } from "@/lib/i18n";
+import { useMemo, useRef, type ReactNode } from "react";
+import { projectSummary, type Project, type Locale } from "@/lib/types";
 import { categoryLabel, projectName, statusLabel } from "@/lib/presentation";
+import { projectRole } from "./ProjectCard";
+import { ProjectArtwork } from "./ProjectArtwork";
+import { useTabState } from "./PortfolioNavState";
+
+const defaults = { search: "", status: "", type: "", sort: "featured", expanded: false, live: false };
+const normalize = (value: string) => value.trim().normalize("NFC").toLowerCase();
+
+function Pick({ label, value, change, children }: {
+  label: string;
+  value: string;
+  change: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <label className="project-pick">
+      <select aria-label={label} value={value} onChange={(e) => change(e.target.value)}>
+        {children}
+      </select>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg>
+    </label>
+  );
+}
 
 export function ArchiveFilters({
-  projects,
-  lang,
+  projects, lang, skillsByProject, limit,
 }: {
   projects: Project[];
   lang: Locale;
+  skillsByProject: Record<string, string[]>;
+  limit?: number;
 }) {
-  const [search, setSearch] = useState(""),
-    [status, setStatus] = useState("all"),
-    [type, setType] = useState("all"),
-    [sort, setSort] = useState("featured");
-  const types = Array.from(new Set(projects.map((p) => p.project_type)))
-    .filter(Boolean)
-    .sort();
-  const statuses = Array.from(new Set(projects.map((p) => p.status))).filter(
-    Boolean,
-  );
-  const filtered = useMemo(
-    () =>
-      projects
-        .filter((p) => {
-          const query = search.trim().toLocaleLowerCase();
-          const haystack = [
-            p.name,
-            p.name_en,
-            projectSummary(p, lang),
-            p.role,
-            categoryLabel(p.project_type, lang),
-          ]
-            .filter(Boolean)
-            .join(" ")
-            .toLocaleLowerCase();
-          return (
-            haystack.includes(query) &&
-            (status === "all" || status === p.status) &&
-            (type === "all" || type === p.project_type)
-          );
-        })
-        .sort((a, b) => {
-          if (sort === "name")
-            return projectName(a, lang).localeCompare(
-              projectName(b, lang),
-              lang,
-            );
-          if (sort === "featured")
-            return (
-              Number(b.is_featured) - Number(a.is_featured) ||
-              a.display_order - b.display_order
-            );
-          const startA = a.started_at || a.started_month,
-            startB = b.started_at || b.started_month;
-          if (!startA) return startB ? 1 : 0;
-          if (!startB) return -1;
-          return sort === "oldest"
-            ? startA.localeCompare(startB)
-            : startB.localeCompare(startA);
-        }),
-    [projects, search, status, type, sort, lang],
-  );
-  const t = langData[lang],
-    ko = lang === "ko";
-  const dirty = !!search || status !== "all" || type !== "all";
-  const reset = () => {
-    setSearch("");
-    setStatus("all");
-    setType("all");
-  };
+  const ko = lang === "ko";
+  const input = useRef<HTMLInputElement>(null);
+  const firstAdded = useRef<HTMLAnchorElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const [filters, setFilters] = useTabState("archive", defaults);
+  const {search, status, type, sort, expanded, live} = filters;
+  const types = Array.from(new Set(projects.map((p) => p.project_type))).filter(Boolean);
+  const statuses = Array.from(new Set(projects.map((p) => p.status))).filter(Boolean);
+  const index = useMemo(() => projects.map((p) => ({
+    project: p,
+    text: normalize([
+      p.name, p.name_en, p.summary, p.summary_ko, p.summary_en,
+      p.description, p.description_ko, p.description_en,
+      projectRole(p, "ko"), projectRole(p, "en"),
+      categoryLabel(p.project_type, "ko"), categoryLabel(p.project_type, "en"),
+      ...(skillsByProject[p.id] ?? []),
+    ].filter(Boolean).join(" ")),
+  })), [projects, skillsByProject]);
+
+  const query = normalize(search);
+  const filtered = index
+    .filter(({project, text}) =>
+      (!live || !!(project.live_url || project.store_url)) &&
+      (!status || status === project.status) &&
+      (!type || type === project.project_type) && text.includes(query))
+    .map(({project}) => project)
+    .sort((a, b) => {
+      if (sort === "name") return projectName(a, lang).localeCompare(projectName(b, lang), lang);
+      if (sort === "featured") return Number(b.is_featured) - Number(a.is_featured)
+        || a.display_order - b.display_order;
+      const startA = a.started_at || a.started_month;
+      const startB = b.started_at || b.started_month;
+      if (!startA || !startB) return Number(!startA) - Number(!startB);
+      return sort === "oldest" ? startA.localeCompare(startB) : startB.localeCompare(startA);
+    });
+
+  const dirty = live || !!search || !!status || !!type || sort !== defaults.sort;
+  const results = limit && !expanded ? filtered.slice(0, limit) : filtered;
+  const set = (field: "search" | "status" | "type" | "sort", value: string) =>
+    setFilters((prev) => ({ ...prev, [field]: value }));
+
+  function toggleResults() {
+    setFilters((prev) => ({ ...prev, expanded: !prev.expanded }));
+    requestAnimationFrame(() => {
+      const next = expanded ? more.current : firstAdded.current;
+      next?.focus({ preventScroll: true });
+      next?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+  }
+
   return (
-    <div>
-      <div className="filter-row">
-        <label className="input-field">
-          <span>{ko ? "프로젝트 검색" : "Search projects"}</span>
+    <div className="project-browser">
+      <div className="project-filters" role="search" aria-label={ko ? "프로젝트" : "Projects"}>
+        <label className="project-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
+          </svg>
           <input
+            ref={input}
             type="search"
+            autoComplete="off"
+            maxLength={100}
+            aria-label={ko ? "프로젝트 검색" : "Search projects"}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              ko ? "이름, 설명 또는 역할로 검색" : "Name, description, or role"
-            }
+            onChange={(event) => set("search", event.target.value)}
+            placeholder={ko ? "이름, 역할, 기술로 검색" : "Search by name, role or skill"}
           />
         </label>
-        <label className="select-field">
-          <span>{t.status}</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="all">{t.all}</option>
-            {statuses.map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s, lang)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="select-field">
-          <span>{ko ? "프로젝트 유형" : "Project type"}</span>
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="all">{t.all}</option>
-            {types.map((value) => (
-              <option key={value} value={value}>
-                {categoryLabel(value, lang)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="select-field">
-          <span>{ko ? "정렬" : "Sort by"}</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="featured">{ko ? "추천순" : "Featured first"}</option>
+        <div className="project-selects">
+          <Pick label={ko ? "상태" : "Status"} value={status} change={(v) => set("status", v)}>
+            <option value="">{ko ? "모든 상태" : "Any status"}</option>
+            {statuses.map((s) => <option key={s} value={s}>{statusLabel(s, lang)}</option>)}
+          </Pick>
+          <Pick label={ko ? "유형" : "Type"} value={type} change={(v) => set("type", v)}>
+            <option value="">{ko ? "모든 유형" : "Any type"}</option>
+            {types.map((t) => <option key={t} value={t}>{categoryLabel(t, lang)}</option>)}
+          </Pick>
+          <Pick label={ko ? "정렬" : "Sort"} value={sort} change={(v) => set("sort", v)}>
+            <option value="featured">{ko ? "추천순" : "Featured"}</option>
             <option value="latest">{ko ? "최신순" : "Newest"}</option>
             <option value="oldest">{ko ? "오래된순" : "Oldest"}</option>
             <option value="name">{ko ? "이름순" : "Name"}</option>
-          </select>
-        </label>
+          </Pick>
+        </div>
       </div>
-      <div className="archive-counter">
-        <span role="status" aria-live="polite">
+      <div className="project-result">
+        {projects.some((p) => p.live_url || p.store_url) && (
+          <label className="live-filter">
+            <input type="checkbox" checked={live}
+              onChange={() => setFilters((prev) => ({ ...prev, live: !prev.live }))} />
+            {ko ? "서비스 링크 있는 작품만" : "With a live or store link"}
+          </label>
+        )}
+        <span role="status" aria-atomic="true">
           {ko
             ? `전체 ${projects.length}개 중 ${filtered.length}개`
             : `${filtered.length} of ${projects.length} projects`}
         </span>
         {dirty && (
-          <button className="filter-reset" type="button" onClick={reset}>
-            {ko ? "필터 초기화" : "Clear filters"}
+          <button type="button" onClick={() => { setFilters(defaults); input.current?.focus(); }}>
+            {ko ? "조건 초기화" : "Reset filters"}
           </button>
         )}
       </div>
-      <div className="archive-records">
-        {filtered.map((p, i) => (
+      <div id="project-results">
+        {results.map((p, i) => (
           <Link
-            className="archive-row"
             key={p.id}
-            href={`/${lang}/projects/${p.slug}`}
+            ref={i === limit ? firstAdded : undefined}
+            className="project-result-link"
+            href={`/${lang}/projects/${encodeURIComponent(p.slug)}`}
+            scroll={false}
+            aria-haspopup="dialog"
+            data-project-origin="projects"
           >
-            <span className="archive-index">
-              {String(i + 1).padStart(2, "0")}
+            <ProjectArtwork slug={p.slug} />
+            <small>{categoryLabel(p.project_type, lang)}</small>
+            <strong>{projectName(p, lang)}</strong>
+            <span className="project-summary">
+              {projectSummary(p, lang)}
+              {(projectRole(p, lang) || skillsByProject[p.id]?.length > 0) && (
+                <em>{[projectRole(p, lang), ...(skillsByProject[p.id] || []).slice(0, 3)].filter(Boolean).join(" · ")}</em>
+              )}
             </span>
-            <div className="archive-entry">
-              <h2>{projectName(p, lang)}</h2>
-              {projectSummary(p, lang) && <p>{projectSummary(p, lang)}</p>}
-            </div>
-            <div className="archive-tag">
-              {statusLabel(p.status, lang)}
-              <small>{projectPeriod(p, lang)}</small>
-            </div>
-            <span className="arrow" aria-hidden="true">
-              ↗
-            </span>
+            <span className="project-status">{statusLabel(p.status, lang)}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 19 19 5M5 5h14v14" />
+            </svg>
           </Link>
         ))}
         {filtered.length === 0 && (
-          <div className="archive-empty">
-            <p>{ko ? "검색 결과가 없습니다." : "No matching projects."}</p>
-            <span>
-              {ko
-                ? "다른 검색어를 입력하거나 필터를 초기화해 보세요."
-                : "Try another search or clear the filters."}
-            </span>
-          </div>
+          <p className="project-no-results">
+            {ko
+              ? "검색 결과가 없어요. 검색어를 바꾸거나 조건을 초기화해 보세요."
+              : "No matching projects. Try another search or reset the filters."}
+          </p>
         )}
       </div>
+      {limit && filtered.length > limit && (
+        <button
+          type="button"
+          ref={more}
+          className="project-more"
+          aria-expanded={expanded}
+          aria-controls="project-results"
+          onClick={toggleResults}
+        >
+          {expanded
+            ? ko ? "목록 접기" : "Show less"
+            : ko ? `나머지 ${filtered.length - limit}개 보기` : `Show ${filtered.length - limit} more`}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg>
+        </button>
+      )}
     </div>
   );
 }

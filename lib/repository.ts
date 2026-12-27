@@ -232,7 +232,7 @@ export const getPortfolioData = cache(async (): Promise<PortfolioData> => {
       ["display_order", "key"],
     ),
     readPublic<TechnologyEvidence>("technology_evidence", ["created_at", "id"]),
-    readPublic<{project_id:string;experience_id:string}>("project_experiences", ["project_id", "experience_id"]),
+    readPublic<{project_id:string;experience_id:string;is_public?:boolean}>("project_experiences", ["project_id", "experience_id"]),
   ]);
   const projects = projectsRaw.map(normalProject),
     technologies = technologiesRaw.map(normalTechnology);
@@ -358,7 +358,11 @@ export const getPortfolioData = cache(async (): Promise<PortfolioData> => {
     assetLinks: visibleLinks.map(safeRecord),
     content: copy,
   };
-  data.technologyContexts = resolveTechnologyContexts(technologyEvidence, data, projectExperiences);
+  data.projectExperiences = projectExperiences
+    .filter((link) => ids.project.has(link.project_id) && ids.experience.has(link.experience_id)
+      && link.is_public !== false)
+    .map(({ project_id, experience_id }) => ({ project_id, experience_id }));
+  data.technologyContexts = resolveTechnologyContexts(technologyEvidence, data, data.projectExperiences);
   return data;
 });
 export async function getProjectBySlug(slug: string) {

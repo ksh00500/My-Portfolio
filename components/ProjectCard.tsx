@@ -3,6 +3,17 @@ import type { Locale, Project, Technology } from "@/lib/types";
 import { projectSummary } from "@/lib/types";
 import { categoryLabel, projectName, statusLabel } from "@/lib/presentation";
 
+const translatedRoles = new Map([
+  ["팀장", "Team lead"],
+  ["단독 기획·개발·운영", "Solo planning, development and operation"],
+]);
+
+export function projectRole(project: Project, lang: Locale): string {
+  const role = project.role?.trim() || "";
+  if (lang === "ko") return role || project.role_en?.trim() || "";
+  return project.role_en?.trim() || translatedRoles.get(role) || role;
+}
+
 export function ProjectCard({
   project,
   techs,
@@ -15,10 +26,11 @@ export function ProjectCard({
   index: number;
 }) {
   const name = projectName(project, lang);
+  const role = projectRole(project, lang);
   return (
     <Link
       className={`project-card project-card-${index % 3}`}
-      href={`/${lang}/projects/${project.slug}`}
+      href={`/${lang}/projects/${encodeURIComponent(project.slug)}`}
     >
       <div className="project-card-visual" aria-hidden="true">
         <span className="visual-code">
@@ -41,10 +53,10 @@ export function ProjectCard({
         {projectSummary(project, lang) && (
           <p>{projectSummary(project, lang)}</p>
         )}
-        {project.role && (
+        {role && (
           <span className="card-role">
             {lang === "ko" ? "역할" : "Role"} ·{" "}
-            {lang === "en" && project.role_en ? project.role_en : project.role}
+            {role}
           </span>
         )}
         {techs.length > 0 && (

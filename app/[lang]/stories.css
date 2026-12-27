@@ -1,0 +1,145 @@
+/* The display selector fits the width of the actual skill panel, including
+   the split-pane list and abacus. The search and print layout stay independent. */
+@media screen {
+  .tech-toolbar > div { gap: clamp(13px, 2.4cqi, 36px); }
+  .tech-toolbar > div button { padding: 4px 0 10px; }
+  .view-picker, .chosen-view { display: none; }
+  .view-picker, .journey-picker { position: relative; }
+  .tech-atlas :is(.view-picker,.journey-picker) select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px;
+  }
+  .view-picker:focus-within, .journey-picker:has(select:focus-visible) {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  @container tech-browser (max-width: 965px) {
+    .tech-toolbar :is([data-mode="quick"],[data-mode="map"],[data-mode="list"]) { display: none; }
+    .tech-toolbar > div { gap: clamp(10px, 2.8cqi, 25px); }
+    .view-picker {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      color: currentColor;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      padding-bottom: 5px;
+    }
+    .view-picker[data-active] { border-bottom-color: var(--gold); color: white; }
+    .chosen-view { display: block; font-weight: 620; margin-bottom: 12px; color: var(--gold); }
+  }
+  @container tech-browser (max-width: 685px) {
+    .tech-toolbar > div span:first-child, .tech-toolbar .tech-search-toggle span { display: none; }
+    .tech-toolbar .view-short { display: inline; }
+    .tech-toolbar > div { gap: clamp(9px, 3.6cqi, 24px); }
+    .tech-toolbar .tech-search-toggle { width: 40px; }
+    .tech-toolbar { gap: 0; }
+  }
+  @container tech-browser (max-width: 400px) {
+    .tech-toolbar > div { justify-content: space-between; flex: 1; gap: 3px; }
+    .tech-toolbar .view-picker { width: 34px; }
+    .tech-toolbar .tech-search-toggle { width: 34px; }
+    .tech-toolbar > div button { font-size: clamp(12px, 4.15cqi, 15px); }
+    .tech-toolbar > div button:lang(en) { font-size: clamp(11px, 3.75cqi, 14px); }
+  }
+
+  .view-picker .more-label { display: none; }
+
+  /* The title and view selector share a row when the content has room. */
+  #tech:has([data-story]) {
+    color-scheme: light;
+    background: #fafcfb;
+    color: #14211d;
+    padding-block: clamp(46px, 6.3vw, 106px);
+  }
+  body:has(#tech [data-story]) .scene-index:has(a[href="#tech"][aria-current]) i { background: #396653; }
+  #tech:has([data-story]) .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 22px;
+    container: tech-browser / inline-size;
+  }
+  #tech:has([data-story]) .section-heading {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+  #tech:has([data-story]) .section-heading h2 {
+    font-size: clamp(36px, 4.75cqi, 68px);
+    font-weight: 680;
+    line-height: 1.15;
+    letter-spacing: -.054em;
+    word-break: keep-all;
+    color: #14211d;
+  }
+  #tech:has([data-story]) .section-heading p {
+    margin-top: 14px;
+    color: #50635a;
+    max-width: 36em;
+    font-size: clamp(15px, 1.5cqi, 19px);
+  }
+  .tech-atlas[data-story], .tech-atlas[data-story] .tech-browser {
+    display: contents;
+    container: none;
+    color-scheme: light;
+    --tech-text: #14211d;
+    --tech-line: #d9e3de;
+    --tech-muted: #53665d;
+    --tech-accent: #126349;
+    --tech-base: #fafcfb;
+    --gold: #16805c;
+  }
+  .tech-atlas[data-story] .tech-browser > [role="group"] { grid-column: 1 / -1; min-width: 0; }
+  .tech-atlas[data-story] .tech-toolbar {
+    margin: 0;
+    border-bottom: none;
+    font-size: clamp(16px,1.36cqi,20px);
+    color: #53635d;
+  }
+  .tech-atlas[data-story] .tech-toolbar > div { gap: clamp(20px, 2.6cqi, 40px); }
+  .tech-atlas[data-story] .tech-toolbar button { margin: 0; padding: 6px 0; font-weight: 530; color: inherit; }
+  .tech-atlas[data-story] .tech-toolbar button[aria-pressed=true] { border-color: currentColor; color: #0b5d44; font-weight: 700; }
+  .tech-atlas[data-story] .tech-toolbar button:hover { color: #0b5d44; }
+  .tech-atlas[data-story] .tech-toolbar :is([data-mode="quick"],[data-mode="map"],[data-mode="list"]) { display: none; }
+  .tech-atlas[data-story] .view-picker {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+  .tech-atlas[data-story] .more-label { display: block; }
+  .tech-atlas[data-story] .view-picker svg { width: 18px; }
+  .tech-atlas[data-story] .view-picker:hover { color: #0b5d44; }
+  .tech-atlas[data-story] :focus-visible { outline: 3px solid #178361; outline-offset: 3px; }
+  .tech-atlas[data-story] .journey-picker:has(select:focus-visible) { outline: 3px solid #178361; }
+  .tech-atlas[data-story] .selected-work :focus-visible,
+  .tech-atlas[data-story] .selected-work .journey-picker:has(select:focus-visible) { outline-color: #faf3b9; }
+  @media (max-width: 980px) {
+    #tech:has([data-story]) .wrap { grid-template-columns: minmax(0, 1fr); }
+    .tech-atlas[data-story] .tech-toolbar { margin-top: 21px; }
+  }
+  @container tech-browser (max-width: 685px) {
+    .tech-atlas[data-story] .tech-toolbar > div { flex: 1; justify-content: space-between; gap: 8px; }
+    .tech-atlas[data-story] .tech-toolbar button { font-size: clamp(14px, 4.3cqi, 17px); }
+    .tech-atlas[data-story] .more-label { display: none; }
+    .tech-atlas[data-story] .view-picker svg { width: 22px; }
+  }
+  @container tech-browser (max-width: 310px) {
+    .tech-atlas[data-story] .tech-toolbar > div { gap: 4px; }
+    .tech-atlas[data-story] .tech-toolbar button:lang(en) { font-size: 13px; }
+    #tech:has([data-story]) .section-heading h2 { font-size: 32px; }
+  }
+}

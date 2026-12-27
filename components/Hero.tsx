@@ -1,91 +1,84 @@
 import Link from "next/link";
 import type { Locale, Project } from "@/lib/types";
-import { projectName } from "@/lib/presentation";
+import { WorkReel } from "./WorkReel";
+import { projectName, categoryLabel } from "@/lib/presentation";
+import { defaultSiteContent } from "@/lib/site-content";
+import { projectRole } from "@/components/ProjectCard";
 
 export function Hero({
   lang,
   title,
   subtitle,
   name,
-  featured,
+  picks,
+  total,
   school,
 }: {
   lang: Locale;
   title: string;
   subtitle: string;
   name: string;
-  featured?: Project;
+  picks: Project[];
+  total: number;
   school: string;
 }) {
   const ko = lang === "ko";
+  const defaultTitle = title === defaultSiteContent["hero.title"][lang];
+  const defaultLead = subtitle === defaultSiteContent["hero.subtitle"][lang];
+  const headline = defaultTitle
+    ? ko
+      ? title.replace(" 상인", "\n상인")
+      : title.replace(" Who", "\nWho")
+    : title;
+  const lead = defaultLead
+    ? ko
+      ? subtitle.slice(subtitle.indexOf("\n") + 1).replace(", ", ",\n")
+      : "I plan, build and run web services and real-time games."
+    : subtitle;
+  const items = picks.map((p) => ({
+    name: projectName(p, lang),
+    slug: p.slug,
+    credit: projectRole(p, lang) === "Solo planning, development and operation"
+      ? "Solo project"
+      : projectRole(p, lang) || categoryLabel(p.project_type, lang),
+  }));
+
   return (
     <section
-      className="hero opening-scene"
+      className="opening-scene"
       aria-labelledby="intro-title"
       data-chapter="01 / INTRO"
-      data-scene-color="#a9dfc8"
+      data-scene-color="#bfedd3"
       data-scene-label={ko ? "소개" : "Intro"}
     >
-      <div className="opening-light" aria-hidden="true">
-        <div className="light-plane" />
-        <div className="light-rim" />
-        <div className="light-horizon" />
-      </div>
-      <div className="opening-guide" aria-hidden="true">
-        <span>01 / INTRO</span>
-        <span>WEB · SERVER · DATA</span>
-      </div>
-      <div className="wrap opening-layout">
-        <div className="opening-topline">
-          <span className="eyebrow">
-            {ko ? "김시호 · 풀스택 개발자" : `${name} · FULL-STACK DEVELOPER`}
-          </span>
-          <span className="opening-edition">
-            PORTFOLIO / {new Date().getFullYear()}
-          </span>
-        </div>
-        <div className="opening-title">
-          <h1 id="intro-title">{title}</h1>
-          <p>{subtitle}</p>
-        </div>
-        <div className="opening-bottom">
-          <div className="opening-actions">
-            <Link
-              href={featured ? "#featured" : "#projects"}
-              className="button primary"
-            >
-              {ko ? "프로젝트 살펴보기" : "Explore the work"}
-              <span aria-hidden="true">↘</span>
-            </Link>
-            <Link href="#about" className="text-link">
-              {ko ? "개발자 소개" : "About me"}
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-          {featured && (
-            <Link className="opening-next" href="#featured">
-              <span>
-                {ko ? "다음 장면" : "UP NEXT"}
-                <i>02</i>
-              </span>
-              <strong>
-                <span className="link-label">{projectName(featured, lang)}</span>
-                <span aria-hidden="true">↗</span>
-              </strong>
+      <div className="opening-title">
+        <p className="opening-byline">
+          {ko ? `풀스택 개발자 ${name}` : `${name}, Full-stack developer`}
+        </p>
+        <h1 id="intro-title" aria-label={defaultTitle ? title : undefined}>
+          {headline || name}
+          {defaultTitle && <span className="amber-stop" aria-hidden="true" />}
+        </h1>
+        <p className="opening-lead" data-default={defaultLead}>
+          {lead}
+        </p>
+        <div className="opening-actions">
+          {picks.length > 0 && (
+            <Link href="#featured" className="opening-primary">
+              {ko ? "대표작 보기" : "Featured project"}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v18m-8-8 8 8 8-8" />
+              </svg>
             </Link>
           )}
+          <Link href={total ? "#projects" : "#about"} className="opening-about">
+            {total ? (ko ? "전체 프로젝트" : "All projects") : (ko ? "개발자 소개" : "About me")}
+            {total > 0 && <sup>{total}</sup>}
+          </Link>
         </div>
-        <div className="opening-footer">
-          <span>{school || name}</span>
-          <span>FULL-STACK DEVELOPMENT</span>
-          <a
-            href={featured ? "#featured" : "#projects"}
-            aria-label={ko ? "다음 섹션으로" : "Next section"}
-          >
-            <span aria-hidden="true">↓</span>
-          </a>
-        </div>
+        {school && <p className="opening-school">{school}</p>}
       </div>
+      {items.length > 0 && <WorkReel items={items} lang={lang} />}
     </section>
   );
 }

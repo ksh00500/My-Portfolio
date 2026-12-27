@@ -7,6 +7,23 @@ export interface AtlasLink {
   primary: boolean;
 }
 
+/** Keep each rail readable and avoid an isolated last item. Never mutate the ranking. */
+export function skillRows(technologies: readonly Technology[]) {
+  const items = [...technologies];
+  const rows: Technology[][] = [];
+  // Center the initial example when it is already among the highlights.
+  const socket = items.findIndex((item) => item.name === "Socket.IO");
+  if (items.length >= 9 && socket >= 0 && socket < 9) {
+    [items[4], items[socket]] = [items[socket], items[4]];
+  }
+  for (let i = 0; i < items.length;) {
+    const amount = items.length - i === 4 ? 2 : 3;
+    rows.push(items.slice(i, i + amount));
+    i += amount;
+  }
+  return rows;
+}
+
 export const BUBBLE_MIN_RADIUS = 16;
 export const BUBBLE_MAX_RADIUS = 40;
 export const TECH_CATEGORY_COLORS = [
@@ -228,12 +245,149 @@ export function buildTechAtlas(
     });
   }
   const links = [...unique.values()];
-  const byTech = new Map(
-    techs.map((t) => [t.id, links.filter((l) => l.technologyId === t.id)]),
-  );
-  const byProject = new Map(
-    products.map((p) => [p.id, links.filter((l) => l.projectId === p.id)]),
-  );
+  const byTech = new Map<string, AtlasLink[]>(techs.map(t => [t.id, []]));
+  const byProject = new Map<string, AtlasLink[]>(products.map(p => [p.id, []]));
+  for (const link of links) {
+    byTech.get(link.technologyId)!.push(link);
+    byProject.get(link.projectId)!.push(link);
+  }
   const categories = [...new Set(techs.map((t) => t.category))];
   return { techs, projects: products, links, byTech, byProject, categories };
+}
+
+/** Use stable project IDs so a companion skill can open on the same example. */
+export function skillExamples(
+  atlas: ReturnType<typeof buildTechAtlas>,
+  technologyId?: string,
+  preferredProjectId?: string,
+) {
+  const links = technologyId ? atlas.byTech.get(technologyId) ?? [] : [];
+  const byId = new Map(links.map((link) => [link.projectId, link]));
+  const options = atlas.projects.filter((project) => byId.has(project.id));
+  const index = Math.max(0, options.findIndex((project) => project.id === preferredProjectId));
+  const active = options[index];
+  const peers = new Set(links.flatMap(({ projectId }) =>
+    atlas.byProject.get(projectId)?.map((link) => link.technologyId) ?? [],
+  ));
+  if (technologyId) peers.delete(technologyId);
+  return { options, index, active, peers, note: active && byId.get(active.id)?.note };
+}
+
+export type ComparisonChoice = { skill?: string; left?: string; right?: string };
+
+type Atlas = ReturnType<typeof buildTechAtlas>;
+
+export function sharedSkills(atlas: Atlas) {
+  return atlas.techs.filter((t) => (atlas.byTech.get(t.id)?.length ?? 0) >= 2);
+}
+
+/** A project can only be reached via an explicit edge. The labels and artwork
+ * in the UI never contribute to this graph. */
+export function projectOrbit(atlas: Atlas, projectId?: string, skillId?: string, includeRoutes = true) {
+  const options = atlas.projects.filter((p) => atlas.byProject.get(p.id)?.length);
+  // Picking a different line without a junction moves to its first station.
+  const target = projectId ?? (skillId && skillExamples(atlas, skillId).active?.id);
+  const index = Math.max(0, options.findIndex((p) => p.id === target));
+  const project = options[index];
+  if (!project) return null;
+  const links = new Map(atlas.byProject.get(project.id)?.map((l) => [l.technologyId, l]));
+  const skills = atlas.techs.filter((t) => links.has(t.id));
+  const shared = skills.filter((t) => (atlas.byTech.get(t.id)?.length ?? 0) > 1);
+  const skill = skills.find((t) => t.id === skillId) ??
+    shared.find((t) => t.name === "React") ?? shared[0] ?? skills[0];
+  const others = includeRoutes ? skillExamples(atlas, skill.id).options.filter((p) => p.id !== project.id) : [];
+  // A single-project skill has no route. Never substitute a different line.
+  const route = others.length ? skillRoute(atlas, skill.id) : null;
+  const lines = includeRoutes ? route?.lines ?? sharedSkills(atlas) : [];
+  return { options, project, index, skills, skill, note: links.get(skill.id)?.note, others, route, lines };
+}
+
+/** All stops on the main line use the selected skill. Show at most one
+ * transfer per stop, preferring a new destination and a distinct skill.
+ * This is a set of examples, not a claim about the order projects were built. */
+export function skillRoute(atlas: Atlas, selectedId?: string) {
+  const lines = sharedSkills(atlas);
+  const skill = lines.find((t) => t.id === selectedId) ??
+    lines.find((t) => t.name === "React") ?? lines[0];
+  if (!skill) return null;
+  const { options } = skillExamples(atlas, skill.id);
+  const visited = new Set(options.map((p) => p.id));
+  const used = new Set([skill.id]);
+  const stops = options.map((project) => {
+    const links = atlas.byProject.get(project.id) ?? [];
+    const candidates = lines.filter((t) =>
+      !used.has(t.id) && links.some((link) => link.technologyId === t.id));
+    candidates.sort((a, b) => Number(b.name === "Socket.IO") - Number(a.name === "Socket.IO"));
+    for (const via of candidates) {
+      const next = skillExamples(atlas, via.id).options.find((p) => !visited.has(p.id));
+      if (!next) continue;
+      visited.add(next.id);
+      used.add(via.id);
+      return { project, transfer: { via, next } };
+    }
+    return { project, transfer: null };
+  });
+  return { lines, skill, index: lines.indexOf(skill), stops };
+}
+
+/** Resolve choices against the current public graph. A stale or repeated ID
+ * must never produce an unrelated project, or two copies of the same one. */
+export function compareProjects(
+  atlas: ReturnType<typeof buildTechAtlas>,
+  choice: ComparisonChoice = {},
+) {
+  const skills = sharedSkills(atlas);
+  const skill = skills.find((t) => t.id === choice.skill) ??
+    skills.find((t) => t.name === "Socket.IO") ?? skills[0];
+  if (!skill) return null;
+  const { options } = skillExamples(atlas, skill.id);
+  const left = options.find((p) => p.id === choice.left) ??
+    options.find((p) => p.id !== choice.right) ?? options[0];
+  const right = options.find((p) => p.id === choice.right && p !== left) ??
+    options.find((p) => p !== left);
+  if (!right) return null;
+  const records = (project: Project) => new Map(
+    atlas.byProject.get(project.id)?.map((link) => [link.technologyId, link]),
+  );
+  const a = records(left);
+  const b = records(right);
+  const other = atlas.techs.filter((t) => t.id !== skill.id);
+  const describe = (project: Project, own: typeof a, opposite: typeof b) => ({
+    project,
+    note: own.get(skill.id)?.note,
+    skills: other.filter((t) => own.has(t.id) && !opposite.has(t.id)),
+  });
+  return {
+    skill, skills, options,
+    left: describe(left, a, b),
+    right: describe(right, b, a),
+    common: other.filter((t) => a.has(t.id) && b.has(t.id)),
+  };
+}
+
+/** The overview shows matching edges. A focused skill shows all its projects
+ * and the other recorded skills of each individual project, never a union. */
+export function mindBranches(
+  atlas: ReturnType<typeof buildTechAtlas>,
+  matches: readonly Technology[],
+  focusId?: string,
+  search?: { direct: Set<string>; projectHits: Set<string> },
+) {
+  const matching = new Set(matches.map((tech) => tech.id));
+  if (focusId && !matching.has(focusId)) return [];
+  return atlas.projects.flatMap((project) => {
+    const links = atlas.byProject.get(project.id) ?? [];
+    const active = links.find((link) => link.technologyId === focusId);
+    if (focusId && !active) return [];
+    const ids = new Set(links.map((link) => link.technologyId));
+    const skills = atlas.techs.filter((t) => {
+      if (!ids.has(t.id)) return false;
+      if (focusId) return t.id !== focusId;
+      // Searching a project name should not pull in other projects sharing a skill.
+      return matching.has(t.id) &&
+        (!search || search.direct.has(t.id) || search.projectHits.has(project.id));
+    });
+    if (!active && !skills.length) return [];
+    return [{ project, skills, note: active?.note }];
+  });
 }

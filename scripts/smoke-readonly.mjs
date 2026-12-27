@@ -20,7 +20,7 @@ if(process.env.DATABASE_URL){
   const t=await client.query('SELECT id,name,description,is_public FROM technologies');
   const r=await client.query('SELECT project_id,technology_id,usage_note,is_primary FROM project_technologies');
   reference={projects:p.rows,technologies:t.rows,relations:r.rows};
-  await test('DB baseline total rows',()=>{assert.equal(p.rows.length,19);assert.equal(t.rows.length,27)});
+  await test('DB baseline total rows',()=>{assert.equal(p.rows.length,19);assert.equal(t.rows.length,process.env.PORTFOLIO_PREVIEW === '1' ? 33 : 27)});
   await client.query('ROLLBACK');
  }catch(e){failures.push('DB read-only reference');console.error('FAIL DB read-only reference:',e instanceof Error?e.message.slice(0,80):'unknown');await client.query('ROLLBACK').catch(()=>{});}finally{await client.end().catch(()=>{})}
 }else{skipped.push('live DB content comparison (DATABASE_URL not set)');console.log('SKIP: DATABASE_URL not provided for read-only comparison')}

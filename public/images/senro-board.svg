@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 478 499">
+<defs>
+  <linearGradient id="oak" x2=".86" y2=".95">
+    <stop stop-color="#f4c490"/><stop offset=".18" stop-color="#a56a3d"/>
+    <stop offset=".42" stop-color="#865032"/><stop offset=".64" stop-color="#bc8055"/><stop offset="1" stop-color="#63341c"/>
+  </linearGradient>
+  <linearGradient id="ruby-color" x2=".55" y2="1">
+    <stop stop-color="#eb7d77"/><stop offset=".36" stop-color="#bd384d"/><stop offset="1" stop-color="#761831"/>
+  </linearGradient>
+  <linearGradient id="blue-color" x2=".7" y2="1">
+    <stop stop-color="#94d5fb"/><stop offset=".4" stop-color="#447fb1"/><stop offset="1" stop-color="#153455"/>
+  </linearGradient>
+  <linearGradient id="jade-color" x2=".35" y2="1">
+    <stop stop-color="#91ebc2"/><stop offset=".32" stop-color="#36977e"/><stop offset="1" stop-color="#065544"/>
+  </linearGradient>
+  <linearGradient id="shine" x2=".45" y2="1">
+    <stop stop-color="white" stop-opacity=".25"/><stop offset=".65" stop-color="white" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="edge" x2="1" y2=".1">
+    <stop stop-color="#321708"/><stop offset=".03" stop-color="#995632"/><stop offset=".4" stop-color="#572a14"/>
+    <stop offset=".88" stop-color="#774423"/><stop offset="1" stop-color="#231407"/>
+  </linearGradient>
+  <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".14 .008" numOctaves="4" seed="17"/>
+    <feColorMatrix values=".15 .15 .15 0 0  .11 .10 .1 0 0  .07 .07 .07 0 0  0 0 0 1 0"/>
+  </filter>
+  <g id="slot">
+    <rect width="79" height="79" rx="15" y="2" fill="#ffe6be" opacity=".55"/>
+    <rect width="79" height="79" rx="15" fill="#391b0b" opacity=".7"/>
+    <rect width="77" height="75" x="1" y="3" rx="14" fill="#8d5938" opacity=".45"/>
+  </g>
+  <g id="ruby">
+    <rect width="72" height="71" rx="19" y="4" fill="#140a05" opacity=".65"/>
+    <rect width="70" height="69" x="1" y="1" rx="18" fill="#49101f"/>
+    <rect width="68" height="64" x="2" rx="17" fill="url(#ruby-color)" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.5"/>
+    <rect width="60" height="56" x="6" y="4" rx="14" fill="url(#shine)"/>
+    <path d="M10 18Q10 6 24 6H51" stroke="#fff" stroke-opacity=".33" stroke-linecap="round" stroke-width="2" fill="none"/>
+  </g>
+  <g id="blue">
+    <rect width="72" height="71" rx="19" y="4" fill="#140a05" opacity=".65"/>
+    <rect width="70" height="69" x="1" y="1" rx="18" fill="#0b253f"/>
+    <rect width="68" height="64" x="2" rx="17" fill="url(#blue-color)" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.5"/>
+    <rect width="60" height="56" x="6" y="4" rx="14" fill="url(#shine)"/>
+    <path d="M10 18Q10 6 24 6H51" stroke="#fff" stroke-opacity=".33" stroke-linecap="round" stroke-width="2" fill="none"/>
+  </g>
+  <g id="jade">
+    <rect width="72" height="71" rx="19" y="4" fill="#140a05" opacity=".65"/>
+    <rect width="70" height="69" x="1" y="1" rx="18" fill="#07352a"/>
+    <rect width="68" height="64" x="2" rx="17" fill="url(#jade-color)" stroke="#ffffff" stroke-opacity=".35" stroke-width="1.5"/>
+    <rect width="60" height="56" x="6" y="4" rx="14" fill="url(#shine)"/>
+    <path d="M10 18Q10 6 24 6H51" stroke="#fff" stroke-opacity=".33" stroke-linecap="round" stroke-width="2" fill="none"/>
+  </g>
+</defs>
+<rect width="476" height="493" rx="41" x="1" y="5" fill="url(#edge)"/>
+<rect width="474" height="474" x="2" y="2" rx="40" fill="url(#oak)" stroke="#f5d69e" stroke-width="3"/>
+<rect width="446" height="446" x="16" y="16" rx="30" fill="none" stroke="#4e240f" stroke-width="2"/>
+<rect width="449" height="449" x="14" y="14" rx="32" fill="none" stroke="#f5d69e" opacity=".8"/>
+  <use href="#slot" x="27" y="27"/><use href="#slot" x="113" y="27"/><use href="#slot" x="199" y="27"/><use href="#slot" x="285" y="27"/><use href="#slot" x="371" y="27"/>
+  <use href="#slot" x="27" y="113"/><use href="#slot" x="113" y="113"/><use href="#slot" x="199" y="113"/><use href="#slot" x="285" y="113"/><use href="#slot" x="371" y="113"/>
+  <use href="#slot" x="27" y="199"/><use href="#slot" x="113" y="199"/><use href="#slot" x="199" y="199"/><use href="#slot" x="285" y="199"/><use href="#slot" x="371" y="199"/>
+  <use href="#slot" x="27" y="285"/><use href="#slot" x="113" y="285"/><use href="#slot" x="199" y="285"/><use href="#slot" x="285" y="285"/><use href="#slot" x="371" y="285"/>
+  <use href="#slot" x="27" y="371"/><use href="#slot" x="113" y="371"/><use href="#slot" x="199" y="371"/><use href="#slot" x="285" y="371"/><use href="#slot" x="371" y="371"/>
+<rect width="470" height="470" x="4" y="4" rx="40" opacity=".64" filter="url(#grain)" style="mix-blend-mode:overlay"/>
+  <use href="#blue" x="117" y="29"/><use href="#ruby" x="289" y="29"/>
+  <use href="#ruby" x="31" y="115"/><use href="#blue" x="117" y="115"/><use href="#ruby" x="203" y="115"/>
+  <use href="#blue" x="117" y="201"/><use href="#jade" x="203" y="201"/><use href="#jade" x="289" y="201"/><use href="#ruby" x="375" y="201"/>
+  <use href="#jade" x="203" y="287"/>
+  <use href="#jade" x="31" y="373"/><use href="#ruby" x="289" y="373"/><use href="#blue" x="375" y="373"/>
+</svg>

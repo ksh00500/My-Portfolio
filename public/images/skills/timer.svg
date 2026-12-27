@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 176">
+  <defs>
+    <linearGradient id="sky" x2=".3" y2="1"><stop stop-color="#ce5c33"/><stop offset="1" stop-color="#652539"/></linearGradient>
+    <linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#fff2ba"/><stop offset=".45" stop-color="#ff9746"/><stop offset=".78" stop-color="#bd4b26"/><stop offset="1" stop-color="#ffb866"/></linearGradient>
+    <radialGradient id="dial" cx=".35" cy=".15" r=".8"><stop stop-color="#63304b"/><stop offset="1" stop-color="#311e38"/></radialGradient>
+    <pattern id="checks" width="32" height="32" patternUnits="userSpaceOnUse"><path fill="#ffcf73" d="M0 0h16v16H0zm16 16h16v16H16z"/></pattern>
+    <filter id="shade" x="-.4" y="-.4" width="1.8" height="1.8"><feDropShadow dy="8" stdDeviation="6" flood-color="#290b18" flood-opacity=".62"/></filter>
+  </defs>
+  <rect width="520" height="176" fill="url(#sky)"/>
+  <g transform="rotate(-12 260 90)">
+    <rect x="-45" y="62" width="620" height="48" fill="url(#checks)" opacity=".3"/>
+    <path stroke="#ffdc8c" d="M-40 55H550M-40 117H550" stroke-width="3" opacity=".58"/>
+    <path stroke="#fff4b7" d="M0 28h139m18 0h22m167 109h41m18 0h110" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g filter="url(#shade)" transform="translate(260 94) rotate(13)">
+    <rect x="-7" y="-77" width="14" height="25" rx="4" fill="#ffac52"/>
+    <rect x="-16" y="-81" width="32" height="12" rx="4" fill="url(#gold)"/>
+    <rect x="44" y="-52" width="14" height="14" transform="rotate(45 51 -45)" rx="3" fill="#f7ae62"/>
+    <circle r="66" fill="url(#gold)"/><circle r="56" fill="url(#dial)" stroke="#ffe1a8" stroke-width="2"/>
+    <circle r="45" fill="none" stroke="#ffcc8c" stroke-width="5" stroke-dasharray="1.94 9.841"/>
+    <path fill="#f9805c" d="M0 0v-38a38 38 0 0 1 37 29Z"/>
+    <path d="M-5 10 19-32" stroke="#fff3d7" stroke-width="5" stroke-linecap="round"/>
+    <circle r="6" fill="#fff1cb"/>
+  </g>
+  <path fill="#ffe8a7" d="m170 13 3 11 11 3-11 3-3 11-3-11-11-3 11-3zm168 101 4 13 13 4-13 4-4 13-4-13-13-4 13-4z"/>
+</svg>

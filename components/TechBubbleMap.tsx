@@ -57,9 +57,7 @@ export function TechBubbleMap({
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, []);
-  const used = technologies.filter((t) => counts[t.id] > 0);
-  const unlinked = technologies.filter((t) => !counts[t.id] && !contextCounts[t.id]);
-  const outsideProject = technologies.filter((t) => !counts[t.id] && contextCounts[t.id] > 0);
+
   const chart = useMemo(
     () =>
       layoutTechBubbles(
@@ -73,159 +71,96 @@ export function TechBubbleMap({
   );
   const byId = new Map(technologies.map((t) => [t.id, t]));
   const activeNode = chart.nodes.find((n) => n.id === selectedId);
-  const color = (technology: Technology) =>
-    TECH_CATEGORY_COLORS[
-      Math.max(0, categories.indexOf(technology.category)) %
-        TECH_CATEGORY_COLORS.length
-    ];
-  const isDimmed = (technology: Technology) =>
-    projectSelected
-      ? !linkedIds.has(technology.id)
-      : selectedId
-        ? technology.id !== selectedId && !peers.has(technology.id)
-        : false;
-  const label = (technology: Technology) =>
-    `${technology.name}, ${counts[technology.id] || 0} ${ko ? "개 프로젝트에서 사용" : "projects"}, ${categoryLabel(technology.category, lang)}`;
+  const outside = technologies.filter((t) => !counts[t.id] && contextCounts[t.id]);
+  const unlinked = technologies.filter((t) => !counts[t.id] && !contextCounts[t.id]);
+  const groups = [
+    { title: ko ? "프로젝트 외 이력이 있는 기술" : "Skills with other records", items: outside },
+    { title: ko ? "프로젝트 연결 미등록" : "No project links recorded", items: unlinked },
+  ];
+  const buttonProps = (t: Technology) => ({
+    "aria-pressed": t.id === selectedId,
+    "aria-controls": detailId,
+    "data-skill": t.id,
+    onClick: () => onSelect(t),
+  });
+
   return (
-    <div className="tech-bubble-map">
-      <p className="bubble-reading-guide" id={descriptionId}>
-        {ko
-          ? "원 안 숫자는 사용 프로젝트 수입니다. 기술을 선택하면 사용 프로젝트와 함께 쓴 기술을 볼 수 있습니다."
-          : "Numbers show project usage. Select a skill to explore its projects and the technologies used with it."}
-      </p>
-      <div
-        ref={chartElement}
-        className="bubble-desktop-chart"
-        style={{ height: chart.height }}
-        role="group"
-        aria-label={
-          ko
-            ? "프로젝트 사용 횟수별 기술 지도"
-            : "Technology map by project usage"
-        }
-        aria-describedby={descriptionId}
-      >
-        <svg
-          className="bubble-edge-layer"
-          viewBox={`0 0 ${chart.width} ${Math.max(1, chart.height)}`}
-          aria-hidden="true"
-        >
-          {activeNode &&
-            chart.nodes
-              .filter((node) => node.id !== selectedId && peers.has(node.id))
-              .map((node) => (
-                <path
-                  className="bubble-connection"
-                  key={node.id}
-                  d={`M${activeNode.x},${activeNode.y} Q${(activeNode.x + node.x) / 2},${Math.max(8, Math.min(activeNode.y, node.y) - 20)} ${node.x},${node.y}`}
-                />
-              ))}
-        </svg>
-        {chart.nodes.map((node) => {
-          const technology = byId.get(node.id)!;
-          return (
-            <button
-              key={node.id}
-              className="tech-bubble"
-              type="button"
-              aria-pressed={node.id === selectedId}
-              aria-label={label(technology)}
-              aria-controls={detailId}
-              title={technology.name}
-              data-linked={
-                projectSelected && linkedIds.has(node.id) ? "true" : undefined
-              }
-              data-dimmed={isDimmed(technology) ? "true" : undefined}
-              style={
-                {
-                  left: node.x,
-                  top: node.y - node.r,
-                  "--bubble-size": `${node.r * 2}px`,
-                  "--bubble-color": color(technology),
-                } as CSSProperties
-              }
-              onClick={() => onSelect(technology)}
-            >
-              <span className="bubble-disc">
-                <strong className="bubble-count">{node.count}</strong>
-              </span>
-              <span className="bubble-name">{technology.name}</span>
-            </button>
-          );
-        })}
-      </div>
-      {used.length > 0 && (
-        <div
-          className="bubble-mobile-chart"
-          aria-label={
-            ko ? "기술별 프로젝트 사용 횟수" : "Projects per technology"
-          }
-        >
-          {chart.nodes.map((node) => {
-            const technology = byId.get(node.id)!;
-            return (
-              <button
-                className="mobile-tech-bubble"
-                type="button"
-                key={node.id}
-                aria-pressed={node.id === selectedId}
-                aria-label={label(technology)}
-                aria-controls={detailId}
-                data-linked={
-                  projectSelected && linkedIds.has(node.id) ? "true" : undefined
-                }
-                data-dimmed={isDimmed(technology) ? "true" : undefined}
-                style={
-                  {
-                    "--bubble-color": color(technology),
-                    "--bubble-size": `${techBubbleRadius(node.count, maximum) * 1.35}px`,
-                  } as CSSProperties
-                }
-                onClick={() => onSelect(technology)}
-              >
-                <span className="mobile-bubble-disc">
-                  <strong>{node.count}</strong>
-                </span>
-                <span className="mobile-bubble-name">{technology.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {outsideProject.length > 0 && <div className="bubble-unlinked-section">
-        <div className="bubble-unlinked-heading"><h3>{ko ? "프로젝트 밖에서 다룬 기술" : "Skills beyond projects"}</h3><span>{outsideProject.length}</span></div>
-        <p>{ko ? "교육·실무·수상·활동·자격의 확인된 기록입니다. 선택하면 근거와 활용 유형을 볼 수 있습니다." : "Verified records from education, work, awards, activities and credentials. Select a skill to view its evidence."}</p>
-        <div className="bubble-evidence-skills">{outsideProject.map(technology => <button type="button" key={technology.id} aria-pressed={selectedId === technology.id} aria-controls={detailId} onClick={() => onSelect(technology)}><strong>{technology.name}</strong><span>{contextCounts[technology.id]}{ko ? "개 이력" : " records"}</span></button>)}</div>
-      </div>}
-      {unlinked.length > 0 && (
-        <div className="bubble-unlinked-section">
-          <div className="bubble-unlinked-heading">
-            <h3>{ko ? "프로젝트 연결 미등록" : "No project links recorded"}</h3>
-            <span>{unlinked.length}</span>
-          </div>
-          <p>
+    <div className="tech-map" ref={chartElement}>
+      {chart.nodes.length > 0 && (
+        <>
+          <p className="tech-hint" id={descriptionId}>
             {ko
-              ? "프로젝트와 연결되지 않았지만, 대학교 전공에서 배운 기술들 입니다."
-              : "These technologies were learned in university coursework and are not linked to projects yet."}
+              ? "원 넓이는 연결된 프로젝트 수를 나타냅니다. 함께 쓴 기술은 강조해서 표시합니다."
+              : "Circle area grows with the number of distinct projects. Skills used together are highlighted."}
           </p>
-          <div className="bubble-unlinked-grid">
-            {unlinked.map((technology) => (
-              <button
-                type="button"
-                key={technology.id}
-                className="unlinked-tech-bubble"
-                aria-label={label(technology)}
-                aria-pressed={selectedId === technology.id}
-                aria-controls={detailId}
-                style={{ "--bubble-color": color(technology) } as CSSProperties}
-                onClick={() => onSelect(technology)}
+          <div
+            className="tech-chart"
+            style={{ "--chart-height": `${chart.height}px` } as CSSProperties}
+            role="group"
+            aria-label={ko ? "프로젝트 사용 횟수별 기술 지도" : "Technology map by project usage"}
+            aria-describedby={descriptionId}
+          >
+            {activeNode && (
+              <svg
+                className="tech-edges"
+                viewBox={`0 0 ${chart.width} ${chart.height}`}
+                aria-hidden="true"
               >
-                <span aria-hidden="true">0</span>
-                <strong>{technology.name}</strong>
-              </button>
-            ))}
+                {chart.nodes
+                  .filter((node) => node.id !== selectedId && peers.has(node.id))
+                  .map((node) => (
+                    <path
+                      key={node.id}
+                      d={`M${activeNode.x},${activeNode.y} Q${(activeNode.x + node.x) / 2},${Math.max(8, Math.min(activeNode.y, node.y) - 20)} ${node.x},${node.y}`}
+                    />
+                  ))}
+              </svg>
+            )}
+            {chart.nodes.map((node) => {
+              const t = byId.get(node.id)!;
+              const linked = projectSelected ? linkedIds.has(t.id) : peers.has(t.id) && t.id !== selectedId;
+              const color = TECH_CATEGORY_COLORS[categories.indexOf(t.category) % TECH_CATEGORY_COLORS.length];
+              return (
+                <button
+                  key={t.id}
+                  className="tech-bubble"
+                  type="button"
+                  {...buttonProps(t)}
+                  aria-label={`${t.name}, ${ko ? `프로젝트 ${node.count}개` : `${node.count} project${node.count === 1 ? "" : "s"}`}, ${categoryLabel(t.category, lang)}`}
+                  title={`${t.name} · ${categoryLabel(t.category, lang)}`}
+                  data-linked={linked || undefined}
+                  style={
+                    {
+                      "--bubble-left": `${node.x}px`,
+                      "--bubble-top": `${node.y - node.r}px`,
+                      "--bubble-size": `${node.r * 2}px`,
+                      "--bubble-small": `${techBubbleRadius(node.count, maximum) * 1.35}px`,
+                      "--bubble-color": color,
+                    } as CSSProperties
+                  }
+                >
+                  <strong>{node.count}</strong>
+                  <span>{t.name}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
+        </>
+      )}
+      {groups.map(({ title, items }) =>
+        items.length > 0 && (
+          <section className="tech-family" key={title}>
+            <h3>{title}</h3>
+            <div className="tech-picks">
+              {items.map((t) => (
+                <button type="button" key={t.id} {...buttonProps(t)}>
+                  {t.name}
+                  <small>0</small>
+                </button>
+              ))}
+            </div>
+          </section>
+        ),
       )}
     </div>
   );
