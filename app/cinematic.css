@@ -206,7 +206,7 @@
   }
   .opening-photo img {
     object-fit: cover;
-    object-position: 50% 69%;
+    object-position: var(--photo-focus, 50% 69%);
   }
   .opening-scene::after {
     content: "";
@@ -387,7 +387,7 @@
       mask-image: linear-gradient(to bottom, #000 56%, transparent 100%);
     }
     .opening-photo img {
-      object-position: 50% 55%;
+      object-position: var(--photo-mobile-focus, 50% 55%);
     }
     .opening-scene::after {
       background: linear-gradient(to bottom, #071613c9, transparent 120px);

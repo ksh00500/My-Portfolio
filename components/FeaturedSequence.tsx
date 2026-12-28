@@ -9,6 +9,8 @@ import { useSwipe } from "./useSwipe";
 import type { Locale } from "@/lib/types";
 
 export interface FeaturedStory {
+  coverUrl?: string;
+  showLobby?: boolean;
   name: string;
   slug: string;
   summary: string;
@@ -93,10 +95,10 @@ export function FeaturedSequence({ story, lang }: { story: FeaturedStory; lang: 
           <span className="project-state" data-live={!!story.liveUrl}>{story.status}</span>
         </div>
       </div>
-      {senro ? (
+      {senro && !story.coverUrl && story.showLobby !== false ? (
         <LobbyPreview ko={ko} />
       ) : (
-        <div className="spotlight-cover"><ProjectArtwork slug={story.slug} /></div>
+        <div className="spotlight-cover"><ProjectArtwork slug={story.slug} coverUrl={story.coverUrl} /></div>
       )}
       <div className="story" {...swipe}>
         <div className="story-nav" ref={tabs} role="tablist" aria-labelledby="featured-title" onKeyDown={navigate}>

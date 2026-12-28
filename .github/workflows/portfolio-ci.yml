@@ -31,5 +31,7 @@ jobs:
         run: npm run typecheck
       - name: Next.js production build
         run: npm run build
+      - name: Test media and bot integration with disposable data
+        run: npm run check:media
       - name: Docker image build
         run: docker build -t portfolio-ci:check .

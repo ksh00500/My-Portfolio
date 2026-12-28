@@ -1,6 +1,8 @@
 export type Locale = 'ko' | 'en';
 /** Physical project columns take precedence. Legacy localization keys remain optional so old imported records still render. */
 export interface Project {
+ coverUrl?:string;
+ gallery?:Record<Locale, import("./project-media").ProjectSlide[]>;
  id:string;slug:string;name:string;name_en?:string|null;
  summary:string|null;description:string|null;content_markdown:string|null;
  summary_ko?:string|null;summary_en?:string|null;description_ko?:string|null;description_en?:string|null;
@@ -23,6 +25,10 @@ export interface Recognition {id:string;title:string;title_en:string|null;recogn
 export interface Experience {id:string;name:string;name_en:string|null;category:string;organization:string|null;role:string|null;role_en?:string|null;started_at:string|null;ended_at:string|null;period_label:string|null;status:string|null;is_ongoing:boolean;is_highlight:boolean;[key:string]:unknown}
 export interface Participation {id:string;title:string;started_at:string|null;ended_at:string|null;attendance_status:string;[key:string]:unknown}
 export type Copy = Record<string,{ko:string|null;en:string|null}>;
+export interface PhotoFocus {x:number; y:number}
+export interface HomePhoto {
+ url:string; caption:string; caption_en?:string; focus?:PhotoFocus; mobile_focus?:PhotoFocus;
+}
 export type TechnologyEvidenceKind = 'practice' | 'learning' | 'attendance' | 'credential';
 export type TechnologySourceKind = 'experience' | 'recognition' | 'participation' | 'education' | 'employment' | 'leadership' | 'certification';
 export interface TechnologyEvidence {
@@ -35,7 +41,7 @@ export interface TechnologyContext {
  family:'work'|'education'|'award'|'activity'|'certification';
  title:string;note:string;evidenceKind:TechnologyEvidenceKind;
 }
-export interface PortfolioData {profile:Record<string,unknown>|null;projects:Project[];technologies:Technology[];projectTechnologies:Relation[];projectMetrics:Metric[];experiences:Experience[];recognitions:Recognition[];participations:Participation[];leadership:Record<string,unknown>[];employment:Record<string,unknown>[];education:Record<string,unknown>[];certifications:Record<string,unknown>[];mediaAssets:Record<string,unknown>[];assetLinks:Record<string,unknown>[];content:Copy;technologyContexts?:TechnologyContext[];projectExperiences?:{project_id:string;experience_id:string}[];}
+export interface PortfolioData {homePhoto?:HomePhoto;profile:Record<string,unknown>|null;projects:Project[];technologies:Technology[];projectTechnologies:Relation[];projectMetrics:Metric[];experiences:Experience[];recognitions:Recognition[];participations:Participation[];leadership:Record<string,unknown>[];employment:Record<string,unknown>[];education:Record<string,unknown>[];certifications:Record<string,unknown>[];mediaAssets:Record<string,unknown>[];assetLinks:Record<string,unknown>[];content:Copy;technologyContexts?:TechnologyContext[];projectExperiences?:{project_id:string;experience_id:string}[];}
 export const translate=(content:Copy,key:string,lang:Locale,fallback='')=>content[key]?.[lang]||content[key]?.ko||fallback;
 export const projectSummary=(p:Project,lang:Locale)=> (lang==='en'?(p.summary_en||p.summary):(p.summary_ko||p.summary)) || p.summary || p.description || '';
 export const projectDescription=(p:Project,lang:Locale)=> (lang==='en'?(p.description_en||p.description):(p.description_ko||p.description)) || p.description || projectSummary(p,lang);

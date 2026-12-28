@@ -134,6 +134,6 @@ export function ProjectMedia({ slides, lang, children }: {
         {ko ? "직접 체험" : "Try it"}
       </button>
     </div>}
-    {demo || !slides.length ? children : <Gallery slides={slides} ko={ko} />}
+    {demo || !slides.length ? children : <Gallery key={slides.map(item => item.url).join("\n")} slides={slides} ko={ko} />}
   </div>;
 }

@@ -6,7 +6,7 @@ import { mediaFormats, mediaLimit } from "./project-media";
 
 type Extension = keyof typeof mediaFormats;
 // Runtime files live outside the application bundle, on the mounted volume.
-const mediaRoot = process.env.PROJECT_MEDIA_DIR || ".project-media";
+export const mediaRoot = process.env.PROJECT_MEDIA_DIR || ".project-media";
 export const mediaPath = (key: string) => path.join(/* turbopackIgnore: true */ mediaRoot, key);
 export const publicPath = (key: string) => "/api/project-media/" + key;
 

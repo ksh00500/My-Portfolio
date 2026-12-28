@@ -148,7 +148,7 @@ export function ProjectOrbit({ data, choose, choice, lang, onMap, records, showR
               selected={project.id} onChange={changeProject}
               items={options.map((p) => ({ id: p.id, name: projectName(p, lang) }))} />
           </h3>
-          <ProjectArtwork slug={project.slug} />
+          <ProjectArtwork slug={project.slug} coverUrl={project.coverUrl} />
         </div>
         <div className="work-role">
           <span data-status={project.status}>{statusLabel(project.status, lang)}</span>{role}
@@ -213,7 +213,7 @@ export function ProjectOrbit({ data, choose, choice, lang, onMap, records, showR
                     aria-label={interactive ? ko ? `${title} 상세 및 체험` : `${title} details and demo`
                       : ko ? `${title} 상세` : `${title} details`}
                     aria-haspopup="dialog" data-project-origin="tech" scroll={false}>
-                    <ProjectArtwork slug={item.slug} />
+                    <ProjectArtwork slug={item.slug} coverUrl={item.coverUrl} />
                     <span>
                       <strong>{title}{interactive && <Demo lang={lang} />} <ArrowRight /></strong>
                       {description && <span className="related-role">{description}</span>}

@@ -1,6 +1,7 @@
 import type { Locale, PortfolioData, Project } from "./types";
 
 export type ProjectSlide = {
+  id?: string;
   kind: "image" | "video" | "youtube";
   url: string;
   caption: string;
@@ -65,7 +66,7 @@ function samples(slug: string, ko: boolean): ProjectSlide[] {
   return [];
 }
 
-export function projectMedia(data: Pick<PortfolioData,"mediaAssets" | "assetLinks">, project: Pick<Project,"id"|"slug">, lang: Locale) {
+export function projectMedia(data: Pick<PortfolioData,"mediaAssets" | "assetLinks">, project: Pick<Project,"id"|"slug"|"gallery">, lang: Locale) {
   const slides: ProjectSlide[] = [];
   const files: { id: string; caption: string; url: string }[] = [];
   const assets = new Map(data.mediaAssets.map(a => [String(a.id), a]));
@@ -83,11 +84,11 @@ export function projectMedia(data: Pick<PortfolioData,"mediaAssets" | "assetLink
     const kind = mediaKind(url, label(asset.media_type), label(asset.mime_type));
     const caption = (lang === "en" && label(asset.caption_en)) || label(asset.caption)
       || label(asset.file_name) || (lang === "ko" ? "프로젝트 자료" : "Project resource");
-    if (kind) slides.push({ kind, url, caption });
+    if (kind) slides.push({ id: "db:" + id, kind, url, caption });
     else files.push({ id, url, caption });
   }
   for (const slide of samples(project.slug, lang === "ko")) {
-    if (!slides.some(item => item.url === slide.url)) slides.push(slide);
+    if (!slides.some(item => item.url === slide.url)) slides.push({ ...slide, id: "builtin:" + (slide.artwork || project.slug) });
   }
-  return { slides, files };
+  return { slides: project.gallery?.[lang] ?? slides, files };
 }

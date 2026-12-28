@@ -1,12 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Locale, Project } from "@/lib/types";
+import type { CSSProperties } from "react";
+import type { HomePhoto, Locale, PhotoFocus, Project } from "@/lib/types";
 import { WorkReel } from "./WorkReel";
 import { projectName, categoryLabel } from "@/lib/presentation";
 import { defaultSiteContent } from "@/lib/site-content";
 import { projectRole } from "@/components/ProjectCard";
 
+const focalPoint = (point?: PhotoFocus) => point && point.x + "% " + point.y + "%";
+
 export function Hero({
+  photo,
   lang,
   title,
   subtitle,
@@ -15,6 +19,7 @@ export function Hero({
   total,
   school,
 }: {
+  photo?: HomePhoto;
   lang: Locale;
   title: string;
   subtitle: string;
@@ -39,6 +44,7 @@ export function Hero({
   const items = picks.map((p) => ({
     name: projectName(p, lang),
     slug: p.slug,
+    coverUrl: p.coverUrl,
     credit: projectRole(p, lang) === "Solo planning, development and operation"
       ? "Solo project"
       : projectRole(p, lang) || categoryLabel(p.project_type, lang),
@@ -52,10 +58,16 @@ export function Hero({
       data-scene-color="#bfedd3"
       data-scene-label={ko ? "소개" : "Intro"}
     >
-      <div className="opening-photo">
+      <div className="opening-photo" style={photo ? {
+        "--photo-focus": focalPoint(photo.focus) ?? "50% 50%",
+        "--photo-mobile-focus": focalPoint(photo.mobile_focus) ?? "50% 50%",
+      } as CSSProperties : undefined}>
         <Image
-          src="/images/siho-mountain.png"
-          alt={ko ? `산 위 바위에 앉아 있는 ${name}` : `${name} sitting on a rock above the city`}
+          src={photo?.url ?? "/images/siho-mountain.png"}
+          unoptimized={!!photo}
+          referrerPolicy="no-referrer"
+          alt={photo ? (!ko && photo.caption_en || photo.caption)
+            : ko ? `산 위 바위에 앉아 있는 ${name}` : `${name} sitting on a rock above the city`}
           fill
           preload
           sizes="(max-width: 760px) 100vw, 68vw"

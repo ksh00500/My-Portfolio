@@ -8,6 +8,7 @@ services:
     environment:
       NODE_ENV: production
       PROJECT_MEDIA_DIR: /var/lib/portfolio/media
+      PORTFOLIO_MEDIA_TOKEN: ${PORTFOLIO_MEDIA_TOKEN:-}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL for existing portfolio-postgres on portfolio-net}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
