@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPortfolioData } from "@/lib/repository";
 import { Nav } from "@/components/Nav";
 import { DocumentLanguage } from "@/components/DocumentLanguage";
 import { CinematicMotion } from "@/components/CinematicMotion";
@@ -48,14 +47,6 @@ export default async function LanguageLayout({
 }) {
   const { lang } = await params;
   if (lang !== "ko" && lang !== "en") notFound();
-  const data = await getPortfolioData();
-  const field = lang === "ko" ? data.profile?.name_ko : data.profile?.name_en;
-  const name =
-    typeof field === "string" && field.trim()
-      ? field
-      : lang === "ko"
-        ? "김시호"
-        : "KIM SIHO";
   return (
     <>
       <DocumentLanguage lang={lang as Locale} />
@@ -69,7 +60,7 @@ export default async function LanguageLayout({
             : "Local preview · Repository data and November 2026 public records. No production database connection."}
         </div>
       )}
-      <Nav lang={lang as Locale} name={name} />
+      <Nav lang={lang as Locale} />
       <CinematicMotion />
       <ProjectNavigation />
       <main id="main-content" lang={lang}>

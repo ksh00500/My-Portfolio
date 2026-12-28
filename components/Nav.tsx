@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/types";
 import { sceneChange } from "@/components/CinematicMotion";
 
-export function Nav({ lang, name }: { lang: Locale; name: string }) {
+export function Nav({ lang }: { lang: Locale }) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState("");
   const path = usePathname();
@@ -82,6 +82,7 @@ export function Nav({ lang, name }: { lang: Locale; name: string }) {
   }, [open]);
 
   const items = [
+    { href: home ? "#intro-title" : `/${lang}`, label: ko ? "홈" : "Home" },
     { href: `/${lang}/projects`, label: ko ? "프로젝트" : "Projects" },
     { href: `/${lang}#tech`, label: ko ? "기술" : "Skills" },
     { href: `/${lang}/experience`, label: ko ? "경력" : "Experience" },
@@ -101,21 +102,6 @@ export function Nav({ lang, name }: { lang: Locale; name: string }) {
       data-expanded={open}
     >
       <div className="nav-primary">
-        <Link
-          className="brand"
-          href={home ? "#intro-title" : `/${lang}`}
-          onClick={() => setOpen(false)}
-        >
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M4 2v28M16 2v28M28 2v28" />
-            <g stroke="none" fill="currentColor">
-              <rect x="0" y="6" width="8" height="12" rx="4" />
-                <rect x="12" y="15" width="8" height="13" rx="4" fill="#efb75b" />
-              <rect x="24" y="4" width="8" height="11" rx="4" />
-            </g>
-          </svg>
-          <span>{name}</span>
-        </Link>
         <nav
           id="main-navigation"
           ref={nav}
