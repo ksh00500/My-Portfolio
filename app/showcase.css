@@ -121,19 +121,6 @@
 @media screen {
   #main-content .eyebrow { font-size: clamp(11px, .88vw, 14px); letter-spacing: .135em; }
   .opening-title h1 { font-weight: 740; letter-spacing: -.072em; }
-  .amber-stop {
-    display: inline-block;
-    vertical-align: baseline;
-    margin-left: .095em;
-    width: .21em;
-    height: .21em;
-    border-radius: 100%;
-    background:
-      radial-gradient(ellipse 41% 19% at 38% 19%, #fff4cf 0%, transparent 98%),
-      radial-gradient(ellipse 54% 30% at 62% 84%, #ffd780, transparent),
-      radial-gradient(circle at 48% 50%, #cf7608 23%, #6e3403 65%, #ffda93 74%);
-    box-shadow: 0 0 .25em #f8a53733, inset 0 0 .04em #ffd67c;
-  }
   .opening-about { min-height: 44px; gap: 5px; border: 0; font-weight: 550; }
   .opening-about sup { color: #bfedd3; font-size: 12px; align-self: flex-start; font-variant-numeric: tabular-nums; }
   .opening-title .opening-primary { padding-inline: 24px; }
@@ -164,19 +151,7 @@
   .reel-copy small { font-weight: 430; color: #b0c5ba; font-size: 14px; line-height: 1.4; }
   .reel-nav, .reel-position { display: none; }
   @media (min-width: 961px) {
-    .opening-scene::after {
-      background:
-        linear-gradient(0deg, #020e09, #03130df2 10%, transparent 42%, transparent 81%, #02120ada),
-        linear-gradient(90deg, #020e09cb, #05160e55 41%, transparent 69%);
-    }
     .opening-title { padding-top: clamp(108px, 14svh, 180px); padding-bottom: clamp(42px, 7svh, 110px); }
-  }
-  @media (min-width: 761px) and (max-width: 1050px) {
-    .opening-scene::after {
-      background:
-        linear-gradient(0deg, #03100a, transparent 39%, transparent 75%, #02110bbc),
-        linear-gradient(90deg, #02120be8, #03170e8c 52%, transparent 83%);
-    }
   }
   @media (max-width: 960px) {
     .work-reel { padding: 20px 0 max(25px, env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: center; }
@@ -203,13 +178,6 @@
   }
   @media (max-width: 760px) {
     .opening-scene { min-height: max(650px, 100svh - var(--portfolio-preview-height, 0px)); }
-    .opening-scene::before { height: 65%; background-position: 80% 49%; }
-    .opening-scene::after {
-      background:
-        linear-gradient(180deg, #021109c2, transparent 15%, transparent 30%, #03100a40 38%, #03100ae6 54%, #03100a 65%),
-        radial-gradient(ellipse at 0 51%, #01140ce8, transparent 64%);
-    }
-    .opening-title { justify-content: flex-end; padding: max(167px, 27svh) 0 clamp(26px, 5.3svh, 75px); }
     .opening-title h1 {
       --title-size: clamp(50px, min(17.2vw, 9.6svh), 98px);
       font-size: var(--title-size);
@@ -227,12 +195,7 @@
     .opening-title:lang(en) .opening-primary { gap: 10px; padding-inline: 16px; font-size: 15px; }
   }
   @media (max-width: 760px) and (max-height: 735px) {
-    .opening-scene::after {
-      background:
-        linear-gradient(#03100abf, transparent 18%, transparent 26%, #03100adc 46%, #03100a 65%),
-        linear-gradient(90deg, #03150a66, transparent 65%);
-    }
-    .opening-title { padding-top: 160px; padding-bottom: 22px; }
+    .opening-title { padding-bottom: 22px; }
     .opening-title h1 { margin-block: 11px 13px; }
     .opening-title h1:lang(en) { font-size: min(12vw, 6.7svh); }
     .opening-title .opening-actions { margin-top: 18px; }

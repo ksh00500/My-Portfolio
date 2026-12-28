@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Locale, Project } from "@/lib/types";
 import { WorkReel } from "./WorkReel";
@@ -51,13 +52,21 @@ export function Hero({
       data-scene-color="#bfedd3"
       data-scene-label={ko ? "소개" : "Intro"}
     >
+      <div className="opening-photo">
+        <Image
+          src="/images/siho-mountain.png"
+          alt={ko ? `산 위 바위에 앉아 있는 ${name}` : `${name} sitting on a rock above the city`}
+          fill
+          preload
+          sizes="(max-width: 760px) 100vw, 68vw"
+        />
+      </div>
       <div className="opening-title">
         <p className="opening-byline">
           {ko ? `풀스택 개발자 ${name}` : `${name}, Full-stack developer`}
         </p>
         <h1 id="intro-title" aria-label={defaultTitle ? title : undefined}>
           {headline || name}
-          {defaultTitle && <span className="amber-stop" aria-hidden="true" />}
         </h1>
         <p className="opening-lead" data-default={defaultLead}>
           {lead}

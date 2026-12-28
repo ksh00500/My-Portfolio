@@ -28,11 +28,21 @@ The preview also uses a small public selection in `scripts/preview-history.mjs` 
 
 For a production-build preview, run `npm run build` followed by `npm run preview:production`. This runs the standalone server with the same temporary fixture. These preview commands are never called by Docker, `npm start`, or production startup.
 
+## Project photos and videos
+
+In `/admin`, open **프로젝트 → 프로젝트 사진·영상 관리**, select the project, and choose **파일 업로드** or **링크 추가**. Add a short caption and display order. Each upload accepts one JPEG, PNG, WebP, MP4 or WebM file up to 48 MiB. HTTPS links support direct image or video files and YouTube watch, short and embed URLs. A YouTube player loads only after the visitor presses play.
+
+New items start private unless you select **저장과 동시에 상세 창에 공개**. Use **공개하기** or **숨기기** for assets managed here. Hiding a local upload blocks subsequent requests to its file URL. It cannot revoke existing downloads or change permissions at external sites. Only use links intended for public viewing. The bundled SENRO images and the Postit Meeting portfolio demo are static examples in `lib/project-media.ts`. They follow any published project uploads.
+
+The existing `media_assets` and `asset_links` tables store metadata. Docker Compose mounts the persistent `project-media` volume at `/var/lib/portfolio/media`. Outside Docker, set `PROJECT_MEDIA_DIR` to a writable persistent directory outside the web root. It defaults to `.project-media` under the server working directory. Include the volume in backups alongside PostgreSQL. Allow multipart request overhead above the file limit at the reverse proxy.
+
+After `npm run build`, run `npm run check:media` to test both upload types, link validation, private access, publication, byte ranges and hiding in a disposable local preview. It defaults to loopback ports 5341 and 55440 and uses temporary file storage.
+
 ## Presentation and content
 
 - Self-hosted Pretendard variable font, with its OFL license under `public/fonts/`; no external font CSS requests.
 - Shared Korean word wrapping covers titles, prose, roles, and metadata. Headings balance lines, paragraphs avoid short trailing lines where supported, and compact actions wrap as whole controls. Narrow screens release decorative hard breaks; long email addresses and filenames retain overflow protection.
-- The opening pairs “셈을 못하는 상인” with a glass abacus. Up to four public projects appear together on desktop. On smaller screens the arrows and horizontal swipes move through the selection.
+- The opening pairs “셈을 못하는 상인” with a mountain portrait. The photo sits beside the introduction on desktop and above it on mobile. Home is a text link in the navigation. Up to four public projects appear together on desktop. On smaller screens the arrows and horizontal swipes move through the selection.
 - The featured project has keyboard and touch controls for overview, role, and results. Sections without records stay hidden. Printing includes all populated panels. Only the public SENRO project with its matching service URL receives the lobby preview. The mobile image in `public/images/senro-lobby.jpg` is a static capture of the [public lobby](https://senro.site/). The wooden board, project illustrations, and award seal are original decorative graphics. They never determine project claims or skill counts.
 - Search Korean or English names, descriptions, roles, and linked skills. Filters include type, status, and the presence of a service or store URL. The last filter checks for a recorded URL and does not test uptime.
 - In-app project links open a dialog over the list. Closing restores focus and scroll position. Direct links open the standalone page. Link copying uses only the origin, language and encoded slug. Search and selection stay in memory until a full reload.

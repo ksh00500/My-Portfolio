@@ -1,0 +1,87 @@
+/** Only invoked from preview.mjs with a disposable PGlite fixture and fresh credentials. */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { setTimeout as pause } from "node:timers/promises";
+
+export async function checkProjectMedia(port, password) {
+  const origin = "http://127.0.0.1:" + port;
+  const endpoint = "/api/admin/project-media";
+  const request = async (path, expected, options = {}) => {
+    const res = await fetch(origin + path, { redirect: "error", ...options });
+    assert.equal(res.status, expected, (options.method || "GET") + " " + path + " returned " + res.status + ", expected " + expected);
+    return res;
+  };
+  for (let i = 0; i < 100; i++) {
+    if (await fetch(origin + "/api/health").then(r => r.ok).catch(() => false)) break;
+    await pause(100);
+  }
+  const { projects } = await (await request("/api/portfolio", 200)).json();
+  const { id: project, slug } = projects.find(p => p.slug === "skillmcp") ?? projects[0];
+  const other = projects.find(p => p.id !== project).id;
+  const listing = endpoint + "?project=" + project;
+  const publicItems = async () => (await (await request("/api/projects/" + slug, 200)).json()).media;
+  await request(listing, 401);
+  const session = await request("/api/admin/auth", 200, {
+    method: "POST", headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  const headers = { origin, cookie: session.headers.get("set-cookie").split(";")[0] };
+  const { resources } = await (await request("/api/admin/resources", 200, { headers })).json();
+  for (const name of ["projects", "media_assets", "asset_links"]) {
+    assert.ok(resources.some(item => item.name === name && item.available), name + " is not available to the editor");
+  }
+  await request(endpoint, 403, { method: "POST", headers: { ...headers, origin: "https://example.invalid" } });
+  const add = (value, caption, expected, visible = false) => {
+    const body = new FormData();
+    body.set("project", project);
+    body.set("caption", caption);
+    body.set("order", "3");
+    if (visible) body.set("public", "yes");
+    body.set(typeof value === "string" ? "url" : "file", value);
+    return request(endpoint, expected, { method: "POST", headers, body });
+  };
+  const change = (id, visible, target = project, expected = 200) => request(endpoint, expected, {
+    method: "PATCH", headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify({ id, project: target, visible }),
+  });
+  await add("http://example.invalid/image.jpg", "Invalid scheme", 400);
+  await add(new File(["not a valid image"], "invalid.jpg", { type: "image/jpeg" }), "Invalid content", 400);
+  for (const [ext, mime] of [["jpg", "image/jpeg"], ["mp4", "video/mp4"]]) {
+    const caption = "Test project media " + ext;
+    const bytes = await readFile(new URL("../public/media/postit-vote." + ext, import.meta.url));
+    const { id } = await (await add(new File([bytes], "test." + ext, { type: mime }), caption, 201)).json();
+    const { items } = await (await request(listing, 200, { headers })).json();
+    assert.ok(items.some(a => a.id === id && a.editable && !a.is_public && a.display_order === 3));
+    assert.ok(!(await publicItems()).some(a => a.id === id));
+    await change(id, true, other, 409);
+    await change(id, true);
+    const asset = (await publicItems()).find(a => a.id === id);
+    assert.equal(asset.caption, caption);
+    const path = asset.external_url;
+    assert.ok(path.startsWith("/api/project-media/"));
+    const page = await (await request("/ko/projects/" + slug, 200)).text();
+    assert.ok(page.includes(path) && page.includes(caption));
+    const head = await request(path, 200, { method: "HEAD" });
+    assert.equal(head.headers.get("content-type"), mime);
+    assert.equal(head.headers.get("accept-ranges"), "bytes");
+    assert.equal(head.body, null);
+    assert.match(head.headers.get("cache-control"), /no-store/);
+    // Next strips Content-Length when streaming. Verify size via Content-Range and exact bytes below.
+    assert.ok(Buffer.from(await (await request(path, 200)).arrayBuffer()).equals(bytes));
+    for (const [range, start, end] of [["4-14", 4, 15], ["-17", bytes.length - 17, bytes.length], ["32-", 32, bytes.length]]) {
+      const part = await request(path, 206, { headers: { range: "bytes=" + range } });
+      assert.equal(part.headers.get("content-range"), "bytes " + start + "-" + (end - 1) + "/" + bytes.length);
+      assert.ok(Buffer.from(await part.arrayBuffer()).equals(bytes.subarray(start, end)));
+    }
+    await request(path, 416, { headers: { range: "bytes=" + bytes.length + "-" } });
+    await change(id, false);
+    assert.ok(!(await publicItems()).some(a => a.id === id));
+    await request(path, 404);
+    await request(path, 404, { method: "HEAD" });
+    await request(path, 404, { headers: { range: "bytes=0-1" } });
+  }
+  const { id } = await (await add("https://youtu.be/abcdefghijk", "Video link", 201, true)).json();
+  assert.ok((await publicItems()).some(a => a.id === id && a.media_type === "video"));
+  await change(id, false);
+  console.log("PASS media uploads, links, access checks, private defaults, detail rendering, byte ranges and unpublishing.");
+}

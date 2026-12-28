@@ -31,8 +31,15 @@ export async function createPreviewData(db) {
   CREATE TABLE technology_evidence(id uuid PRIMARY KEY,technology_id uuid NOT NULL REFERENCES technologies(id),
     experience_id uuid REFERENCES experiences(id),employment_id uuid REFERENCES employment(id),certification_id uuid REFERENCES certifications(id),
     recognition_id uuid REFERENCES recognitions(id),evidence_note text,evidence_kind text,is_public boolean DEFAULT true);
-  CREATE TABLE media_assets(id uuid PRIMARY KEY,file_name text,external_url text,is_public boolean DEFAULT false,created_at timestamptz DEFAULT now());
-  CREATE TABLE asset_links(id uuid PRIMARY KEY,asset_id uuid REFERENCES media_assets(id),profile_id uuid REFERENCES profiles(id),project_id uuid REFERENCES projects(id),experience_id uuid REFERENCES experiences(id),recognition_id uuid REFERENCES recognitions(id),certification_id uuid REFERENCES certifications(id));
+  CREATE TABLE media_assets(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),file_name text,external_url text,
+    media_type text NOT NULL, mime_type text, storage_key text, caption text, source text,
+    is_public boolean DEFAULT false,created_at timestamptz DEFAULT now());
+  CREATE TABLE asset_links(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),asset_id uuid NOT NULL REFERENCES media_assets(id),
+    profile_id uuid REFERENCES profiles(id),project_id uuid REFERENCES projects(id),experience_id uuid REFERENCES experiences(id),
+    recognition_id uuid REFERENCES recognitions(id),certification_id uuid REFERENCES certifications(id),
+    asset_role text NOT NULL DEFAULT 'other',display_order integer NOT NULL DEFAULT 0,
+    is_primary boolean NOT NULL DEFAULT false,created_at timestamptz DEFAULT now(),
+    CHECK (num_nonnulls(profile_id,project_id,experience_id,recognition_id,certification_id) = 1));
  `);
   async function insert(table, row) {
     const columns = Object.keys(row);

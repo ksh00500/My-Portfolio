@@ -7,10 +7,13 @@ services:
       - "127.0.0.1:3001:3000"
     environment:
       NODE_ENV: production
+      PROJECT_MEDIA_DIR: /var/lib/portfolio/media
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL for existing portfolio-postgres on portfolio-net}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    volumes:
+      - project-media:/var/lib/portfolio/media
     networks:
       - portfolio-net
     healthcheck:
@@ -19,6 +22,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+volumes:
+  project-media:
 networks:
   portfolio-net:
     external: true
