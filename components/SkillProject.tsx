@@ -39,7 +39,11 @@ export function ProjectLink({ project, lang, note }: {
 }
 
 export function ProjectCover({ project, small }: { project: Project; small?: boolean }) {
-  const cover = covers.get(project.slug);
+  if (project.coverUrl) return <span className="skill-cover" data-cover="photo" aria-hidden="true">
+    <img className="project-cover-photo" src={project.coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
+  </span>;
+  const hideBoard = project.slug === "senro" && project.gallery && !project.gallery.ko.some(s => s.artwork === "board");
+  const cover = hideBoard ? undefined : covers.get(project.slug);
   if (!cover && !hasArtwork(project.slug)) {
     const name = project.name.trim() || project.slug;
     const label = small ? Array.from(name)[0]?.toUpperCase() : name.match(/\d{2,3}$/)?.[0] ?? Array.from(name).slice(0, 2).join("").toUpperCase();

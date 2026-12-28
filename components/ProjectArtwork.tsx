@@ -25,7 +25,10 @@ const glyph = new Map([
   ["calendar", "M8 10h28v27H8zM15 6v8M29 6v8M8 18h28M15 25h1m6 0h1m6 0h1m-15 6h1m6 0h1"],
 ]);
 
-export function ProjectArtwork({ slug }: { slug: string }) {
+export function ProjectArtwork({ slug, coverUrl }: { slug: string; coverUrl?: string }) {
+  if (coverUrl) return <span className="work-art" data-motif="photo" aria-hidden="true">
+    <img className="project-cover-photo" src={coverUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
+  </span>;
   const motif = art.get(slug) || "layers";
   const path = glyph.get(motif);
   return (

@@ -6,7 +6,7 @@ import { ProjectArtwork } from "./ProjectArtwork";
 import { useTabState } from "./PortfolioNavState";
 import { useSwipe } from "./useSwipe";
 
-type Pick = { slug: string; name: string; credit: string };
+type Pick = { slug: string; name: string; credit: string; coverUrl?: string };
 
 export function WorkReel({ items, lang }: { items: Pick[]; lang: Locale }) {
   const ko = lang === "ko";
@@ -26,7 +26,7 @@ export function WorkReel({ items, lang }: { items: Pick[]; lang: Locale }) {
             data-project-origin="intro"
             data-current={active === index}
           >
-            <ProjectArtwork slug={item.slug} />
+            <ProjectArtwork slug={item.slug} coverUrl={item.coverUrl} />
             <span className="reel-copy">
               <strong>{item.name}<span aria-hidden="true"> ↗</span></strong>
               <small>{item.credit}</small>

@@ -34,6 +34,7 @@ const env = {
   DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres`,
   PORTFOLIO_PREVIEW: "1",
   PROJECT_MEDIA_DIR: media,
+  PORTFOLIO_MEDIA_TOKEN: testMedia ? randomBytes(32).toString("hex") : "",
   NEXT_TELEMETRY_DISABLED: "1",
   ADMIN_PASSWORD: randomBytes(24).toString("hex"),
   SESSION_SECRET: randomBytes(48).toString("hex"),
@@ -91,6 +92,8 @@ if (testMedia) {
   try {
     const { checkProjectMedia } = await import("./check-project-media.mjs");
     await checkProjectMedia(port, env.ADMIN_PASSWORD);
+    const { checkPortfolioMcp } = await import("./check-portfolio-mcp.mjs");
+    await checkPortfolioMcp(port, env.PORTFOLIO_MEDIA_TOKEN, media, env.ADMIN_PASSWORD);
     await close();
   } catch (err) {
     console.error(err.message);

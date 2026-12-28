@@ -149,7 +149,7 @@ export function ArchiveFilters({
             aria-haspopup="dialog"
             data-project-origin="projects"
           >
-            <ProjectArtwork slug={p.slug} />
+            <ProjectArtwork slug={p.slug} coverUrl={p.coverUrl} />
             <small>{categoryLabel(p.project_type, lang)}</small>
             <strong>{projectName(p, lang)}</strong>
             <span className="project-summary">

@@ -116,7 +116,7 @@ export function PortfolioDirectory({ directory, model, lang, open, onOpen, onClo
   const skillOf = (entry: DirectoryEntry) => model.techs.find(t => entry.group === "skill" && t.id === entry.id);
   function emblem(entry: DirectoryEntry) {
     const project = projectOf(entry), skill = skillOf(entry);
-    if (project) return <ProjectArtwork slug={project.slug} />;
+    if (project) return <ProjectArtwork slug={project.slug} coverUrl={project.coverUrl} />;
     return <span className="dir-symbol" data-group={entry.group}>
       {skill ? <SkillIcon tech={skill} /> : <DirectoryIcon name={entry.group} />}
     </span>;

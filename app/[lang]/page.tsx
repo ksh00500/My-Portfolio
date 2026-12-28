@@ -63,6 +63,7 @@ export default async function Home({
   return (
     <>
       <Hero
+        photo={d.homePhoto}
         lang={lang}
         title={c("hero.title")}
         subtitle={c("hero.subtitle")}
@@ -86,6 +87,8 @@ export default async function Home({
               story={{
                 name: projectName(featured, lang),
                 slug: featured.slug,
+                coverUrl: featured.coverUrl,
+                showLobby: !featured.gallery || featured.gallery[lang].some(s => s.artwork === "lobby"),
                 summary: projectSummary(featured, lang),
                 description:
                   (lang === "en"

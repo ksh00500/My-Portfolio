@@ -36,7 +36,11 @@ New items start private unless you select **저장과 동시에 상세 창에 �
 
 The existing `media_assets` and `asset_links` tables store metadata. Docker Compose mounts the persistent `project-media` volume at `/var/lib/portfolio/media`. Outside Docker, set `PROJECT_MEDIA_DIR` to a writable persistent directory outside the web root. It defaults to `.project-media` under the server working directory. Include the volume in backups alongside PostgreSQL. Allow multipart request overhead above the file limit at the reverse proxy.
 
-After `npm run build`, run `npm run check:media` to test both upload types, link validation, private access, publication, byte ranges and hiding in a disposable local preview. It defaults to loopback ports 5341 and 55440 and uses temporary file storage.
+After `npm run build`, run `npm run check:media` to test administrator uploads, HTTP MCP, the stdio adapter, CLI, private access, publication, byte ranges and hiding in a disposable local preview. It defaults to loopback ports 5341 and 55440 and uses temporary file storage.
+
+## Portfolio media MCP
+
+The optional [bot setup guide](docs/PORTFOLIO-MEDIA.md) covers the media-only secret, attachments and recovery. See the [Korean bot prompt](docs/GROK-PROMPT.md). Without a dedicated token the bot endpoints are disabled. The bot reads public projects and records its own uploads and display choices in the existing persistent media volume. It does not write SQL. Existing administrator uploads keep their database visibility checks.
 
 ## Presentation and content
 

@@ -4,6 +4,7 @@ import { tableInfo, quoted } from "./schema-introspection";
 import { resolveSiteContent } from "./site-content";
 import { resolveTechnologyContexts } from "./technology-evidence";
 import { cache } from "react";
+import { applyMedia } from "./media-catalog";
 import type {
   PortfolioData,
   Project,
@@ -153,7 +154,7 @@ async function publicAssetLinks(): Promise<Record<string, unknown>[]> {
     `SELECT * FROM asset_links${info.names.has("is_public") ? " WHERE is_public=true" : ""}`,
   );
 }
-export const getPortfolioData = cache(async (): Promise<PortfolioData> => {
+export const getBasePortfolioData = cache(async (): Promise<PortfolioData> => {
   const [
     profilesRaw,
     projectsRaw,
@@ -365,6 +366,7 @@ export const getPortfolioData = cache(async (): Promise<PortfolioData> => {
   data.technologyContexts = resolveTechnologyContexts(technologyEvidence, data, data.projectExperiences);
   return data;
 });
+export const getPortfolioData = cache(async () => applyMedia(await getBasePortfolioData()));
 export async function getProjectBySlug(slug: string) {
   const data = await getPortfolioData();
   return { project: data.projects.find((p) => p.slug === slug) || null, data };
