@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { entryDate, getDevLog, rebuildParts } from "@/lib/dev-logs";
 import type { Locale } from "@/lib/types";
 import { LogBody } from "@/components/LogBody";
+import { journalVisuals } from "@/lib/journal-visuals";
 import "../journal.css";
 
 type Props = {params: Promise<{lang: Locale; slug: string}>};
 export async function generateMetadata({params}: Props) {
   const {lang, slug} = await params;
   const entry = await getDevLog(lang, slug);
-  return entry ? {title: entry.title, description: entry.body.slice(0, 150)} : {};
+  return entry ? {title: entry.title, description: journalVisuals(entry.body).prose.slice(0, 150)} : {};
 }
 export default async function Article({params}: Props) {
   const {lang, slug} = await params;
@@ -31,7 +32,7 @@ export default async function Article({params}: Props) {
         {index >= 0 && <span className="journal-issue">{ko ? "포트폴리오 리빌드" : "Rebuilding my portfolio"} · {slug.slice(-2)}</span>}
         <h1>{entry.title}</h1>
       </header>
-      <LogBody text={entry.body} />
+      <LogBody text={entry.body} lang={lang} />
       {index >= 0 && <nav className="journal-related" aria-label={ko ? "연재 순서" : "Series navigation"}>
         {/* A new article starts at the top even when the previous article still fits the viewport. */}
         {prev && <a href={root + "/" + prev.slug}><small>← {ko ? "이전 글" : "Previous"}</small>{prev.title}</a>}

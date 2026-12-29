@@ -56,3 +56,31 @@
   .journal-series { padding:16px; }
   .journal-article header .journal-issue { display:block; margin:8px 0 0; }
 }
+
+.journal:has(.journal-comparison) { padding-top:clamp(28px,3.5vw,50px); }
+.journal-article:has(.journal-comparison) { max-width:1120px; }
+.journal-article:has(.journal-comparison) > :is(.log-body,.journal-related,footer) { max-width:730px; margin-inline:auto; }
+.journal-article:has(.journal-comparison) header { margin:18px 0 20px; padding-bottom:22px; }
+.journal-article:has(.journal-comparison) h1 { font-size:clamp(30px,3.6vw,49px); text-wrap:balance; }
+.journal-article:has(.journal-comparison) .log-body { padding-top:30px; border-top:1px solid var(--rule); }
+.journal-list [data-illustrated] { display:grid; grid-template-columns:minmax(0,1fr) 32%; column-gap:24px; align-content:center; }
+.journal-list [data-illustrated] > :not(.jc-thumbs) { grid-column:1; }
+.jc-thumbs { position:relative; grid-column:2; grid-row:1 / span 5; align-self:center; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+.jc-mini { position:relative; aspect-ratio:1.38; border-radius:7px; overflow:hidden; background:#ecf0ed; border:1px solid #18382618; }
+.jc-mini img { object-fit:cover; }
+.jc-thumbs[data-part="04"] img { object-position:center 79%; }
+.jc-thumbs i { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:grid; place-items:center; width:28px; height:28px; border-radius:50%; font:600 16px system-ui; background:white; color:var(--pine); box-shadow:0 1px 5px #12331c22; }
+.journal-list a:hover .jc-thumbs i { background:var(--pine); color:white; }
+@media(max-width:840px) {
+  .journal-list [data-illustrated] { display:flex; flex-direction:column; }
+  .jc-thumbs { order:1; margin:12px 0 0; width:100%; gap:7px; }
+  .jc-mini { aspect-ratio:1.6; }
+  .journal-list [data-illustrated] p { display:none; }
+}
+@media(max-width:640px) {
+  .journal:has(.journal-comparison) { padding-top:14px; }
+  .journal-article:has(.journal-comparison) header { margin:10px 0 15px; padding-bottom:16px; }
+  .journal-article:has(.journal-comparison) h1 { font-size:clamp(26px,7.5vw,34px); }
+  .journal-article:has(.journal-comparison) header .journal-issue { display:inline; margin-left:10px; font-size:13px; }
+  .journal-article:has(.journal-comparison) time { font-size:13px; }
+}

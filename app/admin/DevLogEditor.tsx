@@ -115,7 +115,7 @@ export function DevLogEditor({items, refresh}: Props) {
         })}</div>
       </> : <article lang={mode}>
         <h1>{mode === "ko" ? data.title : data.title_en}</h1>
-        <LogBody text={(mode === "ko" ? data.body : data.body_en) || (mode === "ko" ? "본문이 없습니다." : "No text yet.")} />
+        <LogBody lang={mode} text={(mode === "ko" ? data.body : data.body_en) || (mode === "ko" ? "본문이 없습니다." : "No text yet.")} />
       </article>}
       {error && <div role="alert" className="admin-error">{error}</div>}
       {notice && <div role="status" className="admin-success">{notice}</div>}

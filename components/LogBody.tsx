@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
+import { journalVisuals } from "@/lib/journal-visuals";
+import type { Locale } from "@/lib/types";
+import { JournalComparison } from "./JournalComparison";
 import "./log-body.css";
 
 // Deliberately small Markdown subset. The editor and public article render the
 // same React text nodes, including user-supplied HTML and fenced code.
-export function LogBody({ text }: { text: string }) {
+export function LogBody({ text, lang }: { text: string; lang: Locale }) {
+  const {prose, comparison} = journalVisuals(text);
   const blocks: ReactNode[] = [];
-  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const lines = prose.split("\n");
   let i = 0;
   while (i < lines.length) {
     const key = i;
@@ -28,5 +32,8 @@ export function LogBody({ text }: { text: string }) {
       blocks.push(<p key={key}>{paragraph.join("\n")}</p>);
     }
   }
-  return <div className="log-body">{blocks}</div>;
+  return <>
+    {comparison && <JournalComparison key={comparison.part} pair={comparison} lang={lang} />}
+    <div className="log-body">{blocks}</div>
+  </>;
 }

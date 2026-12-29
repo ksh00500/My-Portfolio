@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { rows } from "./db";
 import { tableInfo } from "./schema-introspection";
+import { journalVisuals } from "./journal-visuals";
 import type { Locale } from "./types";
 
 type Entry = {
@@ -43,14 +44,17 @@ export async function listDevLogs(lang: Locale, options: {
   const {project = "", q = "", page = 1, limit = 12} = options;
   if (!(await tableInfo("dev_logs")).exists) return {entries: [], more: false};
   const items = await rows<Entry>(
-    `SELECT ${projection}, left(${body}, 240) AS body
+    `SELECT ${projection}, ${body} AS body
      ${visible} AND ($2 = '' OR p.slug = $2)
       AND ($3 = '' OR strpos(lower(CASE WHEN $1 = 'en' THEN l.title_en || ' ' || l.body_en
                                           ELSE l.title || ' ' || l.body END), lower($3)) > 0)
      ORDER BY l.entry_date DESC, l.created_at DESC, l.id DESC LIMIT $4 OFFSET $5`,
     [lang, project, q, limit + 1, (page - 1) * limit],
   );
-  return {entries: items.slice(0,limit), more: items.length > limit};
+  return {entries: items.slice(0,limit).map(item => {
+    const {prose, comparison} = journalVisuals(item.body);
+    return {...item, body: prose.slice(0,240), comparison};
+  }), more: items.length > limit};
 }
 
 // A series is identified by its numbered, stable slugs. Never infer a

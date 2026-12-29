@@ -59,16 +59,28 @@ export async function checkProjectMedia(port, password) {
   await writeLog({is_public:false},200,item.id);
   await request("/ko/devlog/test-diary", 404);
   assert.ok(!(await pageText("/en/projects/" + slug)).includes(translation.title_en));
-  const first = { ...draft, ...translation, slug: "portfolio-rebuild-01", project_id: null, is_public: true };
-  const second = { ...first, slug: "portfolio-rebuild-02", title_en: "Two", is_public: false };
+  const pictures = (label,part = "01") => "\n\n![" + label + "](/images/rebuild/" + part + "-before.webp)\n![" + label + "](/images/rebuild/01-after.webp)";
+  const first = { ...draft, ...translation, slug: "portfolio-rebuild-01", project_id: null, is_public: true,
+    body: "이전과 이후" + pictures("한글 설명"), body_en: "Our changes" + pictures("English caption") };
+  const second = { ...first, slug: "portfolio-rebuild-02", title_en: "Two", is_public: false,
+    body: "안전 확인" + pictures("쌍이 맞지 않음","02"), body_en: "![Remote](https://example.invalid/image)" };
   const one = (await (await writeLog(first, 201)).json()).item;
   const two = (await (await writeLog(second, 201)).json()).item;
   const part = "/en/devlog/" + first.slug;
-  assert.ok(!(await pageText(part)).includes(second.slug));
+  const article = await pageText(part);
+  assert.ok(!article.includes(second.slug));
+  assert.ok(article.includes('class="journal-comparison"') && article.includes("English caption") && !article.includes("한글 설명"));
+  assert.ok((await pageText("/ko/devlog/" + first.slug)).includes("한글 설명"));
+  assert.ok((await pageText("/ko/devlog")).includes('class="jc-thumbs"'));
+  assert.ok((await pageText("/en/devlog?q=English%20caption")).includes(first.slug));
   await writeLog({is_public:true},200,two.id);
   assert.ok((await pageText(part)).includes(second.slug));
   assert.ok((await pageText("/ko/devlog/" + second.slug)).includes(first.slug));
+  assert.ok(!(await pageText("/ko/devlog/" + second.slug)).includes('class="journal-comparison"'));
+  assert.ok(!(await pageText("/en/devlog/" + second.slug)).includes('src="https://example.invalid/image"'));
   await writeLog({is_public:false},200,one.id);
+  assert.ok(!(await pageText("/ko/devlog")).includes('class="jc-thumbs"'));
+  await request(part, 404);
   await writeLog({is_public:false},200,two.id);
   console.log("PASS bilingual journal, authentication, draft privacy, publication guard, safe rendering, search, project links and unpublishing.");
   await request(endpoint, 403, { method: "POST", headers: { ...headers, origin: "https://example.invalid" } });
