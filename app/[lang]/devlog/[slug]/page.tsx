@@ -24,7 +24,7 @@ export default async function Article({params}: Props) {
   const project = entry.project_slug && encodeURIComponent(entry.project_slug);
   return <article className="journal">
     <div className="journal-article">
-      <Link href={root} className="journal-back">← {ko ? "개발 일지" : "Dev log"}</Link>
+      <a href={root} className="journal-back">← {ko ? "개발 일지" : "Dev log"}</a>
       <header>
         <time dateTime={entry.entry_date}>{entryDate(entry.entry_date, lang)}</time>
         {project && <Link href={root + "?project=" + project}>{entry.project_name}</Link>}
@@ -33,13 +33,14 @@ export default async function Article({params}: Props) {
       </header>
       <LogBody text={entry.body} />
       {index >= 0 && <nav className="journal-related" aria-label={ko ? "연재 순서" : "Series navigation"}>
-        {prev && <Link href={root + "/" + prev.slug}><small>← {ko ? "이전 글" : "Previous"}</small>{prev.title}</Link>}
-        {next ? <Link href={root + "/" + next.slug}><small>{ko ? "다음 글" : "Next"} →</small>{next.title}</Link>
+        {/* A new article starts at the top even when the previous article still fits the viewport. */}
+        {prev && <a href={root + "/" + prev.slug}><small>← {ko ? "이전 글" : "Previous"}</small>{prev.title}</a>}
+        {next ? <a href={root + "/" + next.slug}><small>{ko ? "다음 글" : "Next"} →</small>{next.title}</a>
           : <a href={"/" + lang + "?view=mind#tech"}><small>{ko ? "직접 보기" : "Explore"} ↗</small>{ko ? "스택 연결도와 마인드맵" : "Stack connections and mind map"}</a>}
       </nav>}
       <footer>
         {project && <Link href={"/" + lang + "/projects/" + project}>{entry.project_name} ↗</Link>}
-        <Link href={root}>{ko ? "모든 일지 보기" : "All entries"} →</Link>
+        <a href={root}>{ko ? "모든 일지 보기" : "All entries"} →</a>
       </footer>
     </div>
   </article>;

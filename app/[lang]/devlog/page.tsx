@@ -53,7 +53,7 @@ export default async function Journal({ params, searchParams }: Props) {
         <ol className="journal-list">{entries.map(entry => (
           <li key={entry.slug}>
             <time dateTime={entry.entry_date}>{entryDate(entry.entry_date, lang)}</time>
-            <Link href={root + "/" + entry.slug}>
+            <a href={root + "/" + entry.slug}>
               {series.some(p => p.slug === entry.slug) && <span>
                 {ko ? "포트폴리오 리빌드" : "Rebuilding my portfolio"} · {entry.slug.slice(-2)}
               </span>}
@@ -61,12 +61,12 @@ export default async function Journal({ params, searchParams }: Props) {
               <h2>{entry.title}</h2>
               <p>{entry.body.replace(/^(?:## |- |```.*$)/gm, "").trim()}</p>
               <b aria-hidden="true">↗</b>
-            </Link>
+            </a>
           </li>
         ))}</ol>
         {(page > 1 || more) && <nav className="journal-pages" aria-label={ko ? "일지 페이지" : "Journal pages"}>
-          {page > 1 && <Link href={href(page - 1)}>← {ko ? "이전" : "Previous"}</Link>}
-          {more && <Link href={href(page + 1)}>{ko ? "다음" : "Next"} →</Link>}
+          {page > 1 && <a href={href(page - 1)}>← {ko ? "이전" : "Previous"}</a>}
+          {more && <a href={href(page + 1)}>{ko ? "다음" : "Next"} →</a>}
         </nav>}
       </div>
     </section>

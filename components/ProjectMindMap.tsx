@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { ProjectCover } from "./SkillProject";
 import { Mark } from "./StackMark";
+import { compact } from "./SkillJourneys";
 import { TechEvidencePanel } from "./TechEvidencePanel";
 import { projectInk } from "./ConnectionPaths";
 import { projectName } from "@/lib/presentation";
@@ -90,7 +91,7 @@ export function ProjectMindMap({atlas, data, lang, all, matches, contexts, onPro
             {[3,14].map(x => [3,14].map(y => <rect key={x+"-"+y} x={x} y={y} width="7" height="7" rx="2" />))}
           </svg> : <Mark tech={skill} />}
         </span>
-        <div><strong>{label}</strong><small>{ko ? `프로젝트 ${count}개` : `${count} project${count===1?"":"s"}`}</small></div>
+        <div><strong title={label}>{all ? label : compact(skill)}</strong><small>{ko ? `프로젝트 ${count}개` : `${count} project${count===1?"":"s"}`}</small></div>
       </div>
       {branches.map(({project:p,skills},i) => {
         const title = projectName(p, lang);
