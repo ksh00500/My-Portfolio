@@ -53,6 +53,17 @@ export async function listDevLogs(lang: Locale, options: {
   return {entries: items.slice(0,limit), more: items.length > limit};
 }
 
+// A series is identified by its numbered, stable slugs. Never infer a
+// relationship to an older project, and never link to an unpublished part.
+export const rebuildParts = cache(async (lang: Locale) => {
+  if (!(await tableInfo("dev_logs")).exists) return [];
+  return rows<{slug: string; title: string}>(
+    `SELECT l.slug, CASE WHEN $1 = 'en' THEN l.title_en ELSE l.title END AS title
+     ${visible} AND l.slug ~ '^portfolio-rebuild-[0-9]{2}$' ORDER BY l.slug`,
+    [lang],
+  );
+});
+
 export function entryDate(date: string, lang: Locale) {
   return new Intl.DateTimeFormat(lang === "ko" ? "ko-KR" : "en-US", {
     year: "numeric", month: "short", day: "numeric", timeZone: "UTC",

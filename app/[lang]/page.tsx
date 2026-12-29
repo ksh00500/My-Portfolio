@@ -184,7 +184,6 @@ export default async function Home({
             initialView={typeof view === "string" ? view : undefined}
             title={c("tech.title")}
             introduction={c("tech.description")}
-            name={name}
             techs={d.technologies}
             relations={d.projectTechnologies}
             projects={d.projects}

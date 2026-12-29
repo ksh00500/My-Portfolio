@@ -59,6 +59,17 @@ export async function checkProjectMedia(port, password) {
   await writeLog({is_public:false},200,item.id);
   await request("/ko/devlog/test-diary", 404);
   assert.ok(!(await pageText("/en/projects/" + slug)).includes(translation.title_en));
+  const first = { ...draft, ...translation, slug: "portfolio-rebuild-01", project_id: null, is_public: true };
+  const second = { ...first, slug: "portfolio-rebuild-02", title_en: "Two", is_public: false };
+  const one = (await (await writeLog(first, 201)).json()).item;
+  const two = (await (await writeLog(second, 201)).json()).item;
+  const part = "/en/devlog/" + first.slug;
+  assert.ok(!(await pageText(part)).includes(second.slug));
+  await writeLog({is_public:true},200,two.id);
+  assert.ok((await pageText(part)).includes(second.slug));
+  assert.ok((await pageText("/ko/devlog/" + second.slug)).includes(first.slug));
+  await writeLog({is_public:false},200,one.id);
+  await writeLog({is_public:false},200,two.id);
   console.log("PASS bilingual journal, authentication, draft privacy, publication guard, safe rendering, search, project links and unpublishing.");
   await request(endpoint, 403, { method: "POST", headers: { ...headers, origin: "https://example.invalid" } });
   const add = (value, caption, expected, visible = false) => {

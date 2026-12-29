@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useId, useRef } from "react";
 import { ArrowRight } from "./ArrowRight";
 import { ProjectCover } from "./SkillProject";
-import { SkillGlass } from "./SkillBead";
+import { Mark } from "./StackMark";
 import { projectRole } from "./ProjectCard";
 import type { compareProjects, ComparisonChoice } from "@/lib/tech-atlas";
 import { projectName, statusLabel } from "@/lib/presentation";
@@ -34,7 +34,7 @@ export function ProjectComparison({ data, lang, onChange, onExplore }: {
   data: Pair;
   lang: Locale;
   onChange: (choice: ComparisonChoice) => void;
-  onExplore: (tech: Technology) => void;
+  onExplore: (tech: Technology, project?: string) => void;
 }) {
   const ko = lang === "ko";
   const id = useId();
@@ -56,14 +56,14 @@ export function ProjectComparison({ data, lang, onChange, onExplore }: {
     });
   }
 
-  function chip(tech: Technology, shared = false) {
+  function chip(tech: Technology, shared = false, project?: string) {
     const label = shared
       ? ko ? `${tech.name}로 두 프로젝트 비교` : `Compare these projects using ${tech.name}`
       : ko ? `${tech.name} 지도 보기` : `Explore ${tech.name} on the map`;
     return (
       <button className="pair-chip" key={tech.id} type="button" title={label} aria-label={label}
-        onClick={() => shared ? changeSkill({ ...chosen, skill: tech.id }) : onExplore(tech)}>
-        <SkillGlass tech={tech} />
+        onClick={() => shared ? changeSkill({ ...chosen, skill: tech.id }) : onExplore(tech, project)}>
+        <Mark tech={tech} />
         <span>{tech.name}</span>
       </button>
     );
@@ -93,7 +93,7 @@ export function ProjectComparison({ data, lang, onChange, onExplore }: {
         {body && <p>{body}</p>}
         {item.skills.length > 0 && (
           <div className="pair-stack" role="group" aria-label={ko ? `${label}의 다른 기술` : `Other skills in ${label}`}>
-            {item.skills.map((tech) => chip(tech))}
+            {item.skills.map((tech) => chip(tech, false, project.id))}
           </div>
         )}
         {options.length > 2 && (
@@ -115,7 +115,7 @@ export function ProjectComparison({ data, lang, onChange, onExplore }: {
       <div className="pair-hub">
         <div className="pair-core">
           <Connector /><Connector />
-          <div key={skill.id} className="pair-bead"><SkillGlass tech={skill} /></div>
+          <div key={skill.id} className="pair-bead"><Mark tech={skill} /></div>
         </div>
         <div className="pair-title">
           <span>{ko ? "비교할 기술" : "Compare by skill"}</span>

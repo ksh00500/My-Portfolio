@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { entryDate, listDevLogs, logProjects } from "@/lib/dev-logs";
+import { entryDate, listDevLogs, logProjects, rebuildParts } from "@/lib/dev-logs";
 import { publicCopy } from "@/lib/repository";
 import type { Locale } from "@/lib/types";
 import "./journal.css";
@@ -22,7 +22,7 @@ export default async function Journal({ params, searchParams }: Props) {
   const project = param(search.project);
   const q = param(search.q);
   const page = Math.min(100000, Math.max(1, Math.floor(Number(param(search.page))) || 1));
-  const [{entries, more}, projects] = await Promise.all([listDevLogs(lang, {project, q, page}), logProjects(lang)]);
+  const [{entries, more}, projects, series] = await Promise.all([listDevLogs(lang, {project, q, page}), logProjects(lang), rebuildParts(lang)]);
   const root = "/" + lang + "/devlog";
   const href = (p: number) => root + "?" + new URLSearchParams({project, q, page: String(p)});
   const filtering = !!(q || project || page > 1);
@@ -31,12 +31,16 @@ export default async function Journal({ params, searchParams }: Props) {
       <div className="journal-index">
         <h1>{copy["devlog.title"][lang]}</h1>
         <p className="journal-lede">{copy["devlog.description"][lang]}</p>
+        {!filtering && series.length > 0 && <Link href={root + "/" + series[0].slug} className="journal-series">
+          <span>{ko ? "포트폴리오 리빌드" : "Rebuilding my portfolio"} <small>{ko ? series.length + "편" : series.length + " entries"}</small></span>
+          <span>{ko ? "첫 글부터 읽기" : "Start from the beginning"} →</span>
+        </Link>}
         {(entries.length > 0 || filtering) && (
           <form action={root} role="search" className="journal-filters" key={project + "/" + q}>
-            <select name="project" defaultValue={project} aria-label={ko ? "프로젝트" : "Project"}>
+            {projects.length > 0 && <select name="project" defaultValue={project} aria-label={ko ? "프로젝트" : "Project"}>
               <option value="">{ko ? "모든 프로젝트" : "All projects"}</option>
               {projects.map(p => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-            </select>
+            </select>}
             <input name="q" type="search" aria-label={ko ? "제목과 본문 검색" : "Search title and text"} defaultValue={q} maxLength={128} placeholder={ko ? "제목과 본문 검색" : "Search entries"} />
             <button>{ko ? "검색" : "Search"}</button>
           </form>
@@ -50,6 +54,9 @@ export default async function Journal({ params, searchParams }: Props) {
           <li key={entry.slug}>
             <time dateTime={entry.entry_date}>{entryDate(entry.entry_date, lang)}</time>
             <Link href={root + "/" + entry.slug}>
+              {series.some(p => p.slug === entry.slug) && <span>
+                {ko ? "포트폴리오 리빌드" : "Rebuilding my portfolio"} · {entry.slug.slice(-2)}
+              </span>}
               {entry.project_name && <span>{entry.project_name}</span>}
               <h2>{entry.title}</h2>
               <p>{entry.body.replace(/^(?:## |- |```.*$)/gm, "").trim()}</p>
