@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useRef, type ReactNode } from "react";
 import { projectSummary, type Project, type Locale } from "@/lib/types";
-import { categoryLabel, projectName, statusLabel } from "@/lib/presentation";
+import { bySelection, categoryLabel, projectName, statusLabel } from "@/lib/presentation";
 import { projectRole } from "./ProjectCard";
 import { ProjectArtwork } from "./ProjectArtwork";
 import { useTabState } from "./PortfolioNavState";
@@ -46,7 +46,7 @@ export function ArchiveFilters({
     project: p,
     text: normalize([
       p.name, p.name_en, p.summary, p.summary_ko, p.summary_en,
-      p.description, p.description_ko, p.description_en,
+      p.description, p.description_ko, p.description_en, p.team_label, p.organization, p.tech_stack_summary, p.result_summary,
       projectRole(p, "ko"), projectRole(p, "en"),
       categoryLabel(p.project_type, "ko"), categoryLabel(p.project_type, "en"),
       ...(skillsByProject[p.id] ?? []),
@@ -62,8 +62,7 @@ export function ArchiveFilters({
     .map(({project}) => project)
     .sort((a, b) => {
       if (sort === "name") return projectName(a, lang).localeCompare(projectName(b, lang), lang);
-      if (sort === "featured") return Number(b.is_featured) - Number(a.is_featured)
-        || a.display_order - b.display_order;
+      if (sort === "featured") return bySelection(a, b);
       const startA = a.started_at || a.started_month;
       const startB = b.started_at || b.started_month;
       if (!startA || !startB) return Number(!startA) - Number(!startB);
@@ -150,12 +149,12 @@ export function ArchiveFilters({
             data-project-origin="projects"
           >
             <ProjectArtwork slug={p.slug} coverUrl={p.coverUrl} />
-            <small>{categoryLabel(p.project_type, lang)}</small>
+            <small>{p.is_featured && <span className="archive-pick">{ko ? "대표작" : "Featured"}{p.featured_order ? " 0" + p.featured_order : ""}</span>}{categoryLabel(p.project_type, lang)}</small>
             <strong>{projectName(p, lang)}</strong>
             <span className="project-summary">
               {projectSummary(p, lang)}
-              {(projectRole(p, lang) || skillsByProject[p.id]?.length > 0) && (
-                <em>{[projectRole(p, lang), ...(skillsByProject[p.id] || []).slice(0, 3)].filter(Boolean).join(" · ")}</em>
+              {(p.team_size || skillsByProject[p.id]?.length > 0) && (
+                <em>{[p.team_size === 1 ? (ko ? "개인" : "Solo") : p.team_size ? (ko ? p.team_size + "인 팀" : "Team of " + p.team_size) : null, ...(skillsByProject[p.id] || []).slice(0, 3)].filter(Boolean).join(" · ")}</em>
               )}
             </span>
             <span className="project-status">{statusLabel(p.status, lang)}</span>

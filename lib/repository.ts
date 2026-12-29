@@ -1,3 +1,4 @@
+import { projectUrl, publishedStudy } from "./study";
 import "server-only";
 import { rows } from "./db";
 import { tableInfo, quoted } from "./schema-introspection";
@@ -86,7 +87,8 @@ function normalProject(raw: Record<string, unknown>): Project {
     name: String(r.name || ""),
     summary: stringOrNull(r.summary),
     description: stringOrNull(r.description),
-    content_markdown: stringOrNull(r.content_markdown),
+    content_markdown: publishedStudy(stringOrNull(r.content_markdown)),
+    content_markdown_en: publishedStudy(stringOrNull(r.content_markdown_en)),
     status: stringOrNull(r.status) || "",
     project_type: stringOrNull(r.project_type) || "",
     is_featured: bool(r.is_featured),
@@ -98,8 +100,10 @@ function normalProject(raw: Record<string, unknown>): Project {
     result_summary: stringOrNull(r.result_summary),
     lessons_learned: stringOrNull(r.lessons_learned),
     github_url:
-      r.source_code_visibility === "public" ? stringOrNull(r.github_url) : null,
-    live_url: stringOrNull(r.live_url),
+      r.source_code_visibility === "public" ? projectUrl(r.github_url, true) : null,
+    live_url: projectUrl(r.live_url, r.source_code_visibility === "public"),
+    evidence_url: projectUrl(r.evidence_url, r.source_code_visibility === "public"),
+    store_url: projectUrl(r.store_url, r.source_code_visibility === "public"),
     source_code_visibility: stringOrNull(r.source_code_visibility),
     display_order: numberOr(r.display_order, 0),
   };

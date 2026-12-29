@@ -1,5 +1,8 @@
 // Original miniature illustrations for navigation, independent of technology records.
 const art = new Map([
+  ["zerotoken", "receipt"], ["illang", "cloud"], ["judgefight", "petal"],
+  ["workflo", "connect"], ["index-survey-reward", "receipt"], ["gecko-village", "leaf"],
+  ["martial-roguelike", "ridge"], ["nrctech-ddss", "data"], ["meet-keyda", "calendar"],
   ["senro", "tiles"], ["nrc-ddss", "data"], ["postit-meeting", "notes"],
   ["setstop", "timer"], ["mungsil", "cloud"], ["keyda", "key"],
   ["murim-roguelike", "ridge"], ["ysu-cloud-mlops", "layers"],

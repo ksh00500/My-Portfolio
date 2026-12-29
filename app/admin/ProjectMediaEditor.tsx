@@ -8,6 +8,7 @@ type Asset = {
   id: string; caption: string; caption_en: string; file_name: string; media_type: string;
   display_order: number; is_public: boolean; editable: boolean;
 };
+type Gallery = { revision: string; entries: { id: string; kind: string; caption: string; order: number; cover: boolean }[] };
 const endpoint = "/api/admin/project-media";
 
 export function ProjectMediaEditor({ projects, selected }: {
@@ -32,6 +33,7 @@ export function ProjectMediaEditor({ projects, selected }: {
 }
 
 function Attachments({ project, published }: { project: string; published: boolean }) {
+  const [gallery, setGallery] = useState<Gallery>();
   const [items, setItems] = useState<Asset[]>([]);
   const [mode, setMode] = useState<"file" | "url">("file");
   const [preview, setPreview] = useState("");
@@ -47,8 +49,12 @@ function Attachments({ project, published }: { project: string; published: boole
       .then(async r => { if (!r.ok) throw Error(); return r.json(); })
       .then(data => { if (!controller.signal.aborted) setItems(data.items); })
       .catch(() => { if (!controller.signal.aborted) setMessage("연결된 자료를 확인할 수 없습니다."); });
+    if (published) fetch(endpoint + "?view=gallery&project=" + encodeURIComponent(project), { cache: "no-store", signal: controller.signal })
+      .then(async r => { if (!r.ok) throw Error(); return r.json(); })
+      .then(data => { if (!controller.signal.aborted) setGallery(data); })
+      .catch(() => { if (!controller.signal.aborted) {setGallery(undefined);setMessage("공개 갤러리를 불러오지 못했습니다.");} });
     return () => controller.abort();
-  }, [project, refresh]);
+  }, [project, refresh, published]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   async function submit(init: RequestInit, success: string) {
@@ -79,6 +85,24 @@ function Attachments({ project, published }: { project: string; published: boole
   }
   const url = mediaUrl(link);
   return <>
+    {published && gallery && gallery.entries.length > 0 && <div className="gallery-controls">
+      <h4>공개 갤러리 · 그록과 공유</h4>
+      <p>작은 번호부터 표시합니다. 대표 사진은 목록과 연결도에 사용합니다.</p>
+      {gallery.entries.map(item => <form key={gallery.revision + item.id} onSubmit={e => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        const cover = form.has("cover");
+        void submit({ method: "PATCH", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ view: "gallery", project, id: item.id, revision: gallery.revision,
+            order: Number(form.get("order")), cover: cover === item.cover ? undefined : cover }) }, "갤러리에 반영했습니다.");
+      }}>
+        <span>{item.caption}{item.cover && <b> · 대표</b>}</span>
+        <label>순서<input type="number" min={0} max={99999} required name="order" defaultValue={item.order}/></label>
+        {item.kind === "image" && <label><input type="checkbox" name="cover" defaultChecked={item.cover}/> 대표 사진</label>}
+        <button disabled={busy} type="submit">적용</button>
+      </form>)}
+      <button type="button" disabled={busy} onClick={() => setRefresh(v=>v+1)}>목록 새로고침</button>
+    </div>}
     <form onSubmit={add}>
       <fieldset disabled={busy}>
         <div className="media-form-tabs">

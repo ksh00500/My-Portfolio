@@ -22,7 +22,7 @@ export interface FeaturedStory {
   technologies: string[];
   contributions: string;
   result: string;
-  metrics: { id: string; name: string; value: string; verified: boolean }[];
+  metrics: { id: string; name: string; value: string; measured?: string | null; verified: boolean }[];
   liveUrl: string | null;
 }
 
@@ -153,7 +153,7 @@ export function FeaturedSequence({ story, lang }: { story: FeaturedStory; lang: 
                     <dl className="results-grid">
                       {story.metrics.map((m) => (
                         <div key={m.id}>
-                          <dt>{m.name}{!m.verified && " *"}</dt>
+                          <dt>{m.name}{!m.verified && " *"}{m.measured && <small style={{display:"block"}}>{m.measured.slice(0,10)}</small>}</dt>
                           <dd>{m.value}</dd>
                         </div>
                       ))}

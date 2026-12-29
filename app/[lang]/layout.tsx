@@ -54,8 +54,8 @@ export default async function LanguageLayout({
       {process.env.PORTFOLIO_PREVIEW === "1" && (
         <div className="preview-banner">
           {lang === "ko"
-            ? "로컬 미리보기 · 저장소 자료와 2026년 11월 공개 기록을 사용합니다. 운영 DB와 연결되지 않았습니다."
-            : "Local preview · Repository data and November 2026 public records. No production database connection."}
+            ? "로컬 미리보기 · 운영 DB에 연결되지 않은 테스트 자료입니다."
+            : "Local preview · Test data with no production database connection."}
         </div>
       )}
       <Nav lang={lang as Locale} />
