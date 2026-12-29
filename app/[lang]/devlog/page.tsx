@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { entryDate, listDevLogs, logProjects, rebuildParts } from "@/lib/dev-logs";
 import { publicCopy } from "@/lib/repository";
 import type { Locale } from "@/lib/types";
@@ -50,10 +51,17 @@ export default async function Journal({ params, searchParams }: Props) {
           <p>{filtering ? (ko ? "조건에 맞는 글이 없습니다." : "No matching entries.") : copy["devlog.empty"][lang]}</p>
           <Link href={filtering ? root : "/" + lang + "/projects"}>{filtering ? (ko ? "모두 보기" : "Clear filters") : (ko ? "프로젝트 둘러보기" : "Browse projects")} →</Link>
         </div>}
-        <ol className="journal-list">{entries.map(entry => (
+        <ol className="journal-list">{entries.map((entry,index) => (
           <li key={entry.slug}>
             <time dateTime={entry.entry_date}>{entryDate(entry.entry_date, lang)}</time>
-            <a href={root + "/" + entry.slug}>
+            <a href={root + "/" + entry.slug} data-illustrated={entry.comparison ? "" : undefined}>
+              {entry.comparison && <div className="jc-thumbs" data-part={entry.comparison.part} aria-hidden="true">
+                {[entry.comparison.before,entry.comparison.after].map(image =>
+                  <div className="jc-mini" key={image.src}>
+                    <Image alt="" fill loading={index === 0 ? "eager" : "lazy"} sizes="(max-width: 840px) 42vw, 118px" src={image.src} />
+                  </div>)}
+                <i>→</i>
+              </div>}
               {series.some(p => p.slug === entry.slug) && <span>
                 {ko ? "포트폴리오 리빌드" : "Rebuilding my portfolio"} · {entry.slug.slice(-2)}
               </span>}
