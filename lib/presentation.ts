@@ -49,28 +49,20 @@ export const statusLabel = (value: string, lang: Locale) =>
 export const categoryLabel = (value: string, lang: Locale) =>
   categories[value]?.[lang === "ko" ? 0 : 1] || value;
 export function projectTechnologies(data: PortfolioData, id: string) {
-  const links = new Set(
-    data.projectTechnologies
-      .filter((r) => r.project_id === id)
-      .map((r) => r.technology_id),
-  );
-  return data.technologies.filter((t) => links.has(t.id));
+  const links = new Map(data.projectTechnologies.filter(r => r.project_id === id)
+    .map(r => [r.technology_id, r.is_primary]));
+  return data.technologies.filter(t => links.has(t.id))
+    .sort((a, b) => Number(links.get(b.id)) - Number(links.get(a.id)));
 }
+export const bySelection = (a: Project, b: Project) =>
+  Number(b.is_featured) - Number(a.is_featured)
+  || (a.is_featured && b.is_featured ? (a.featured_order ?? Infinity) - (b.featured_order ?? Infinity) : 0)
+  || a.display_order - b.display_order;
+
 export function selectedProjects(projects: Project[]) {
-  const featured =
-    projects.find((p) => p.is_featured) ||
-    projects.find((p) => p.status === "operating") ||
-    projects[0];
-  const priorities = ["nrc-ddss", "postit-meeting", "setstop"];
-  const remaining = projects.filter((p) => p.id !== featured?.id);
-  const selected = [...remaining]
-    .sort((a, b) => {
-      const rank = (p: Project) => {
-        const i = priorities.indexOf(p.slug);
-        return i < 0 ? priorities.length : i;
-      };
-      return rank(a) - rank(b) || a.display_order - b.display_order;
-    })
-    .slice(0, 3);
+  const ranked = projects.filter(p => p.is_featured).sort(bySelection);
+  const featured = ranked[0] || projects.find(p => p.status === "operating") || projects[0];
+  const selected = ranked.length > 1 ? ranked.slice(1, 3) :
+    projects.filter(p => p.id !== featured?.id).sort(bySelection).slice(0, 2);
   return { featured, selected };
 }

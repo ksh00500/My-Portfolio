@@ -57,9 +57,9 @@ function samples(slug: string, lang: Locale, copy: Copy = defaultSiteContent): P
   const caption = (key: string) => copy[key]?.[lang] ?? defaultSiteContent[key][lang]!;
   if (slug === "senro") return [
     { kind: "image", url: "/images/senro-lobby.jpg", artwork: "lobby",
-      caption: caption("media.senro.lobby") },
+      caption: (lang === "ko" ? "이전 버전 · " : "Earlier version · ") + caption("media.senro.lobby") },
     { kind: "image", url: "/images/senro-board.svg", artwork: "board",
-      caption: caption("media.senro.board") },
+      caption: (lang === "ko" ? "이전 버전 · " : "Earlier version · ") + caption("media.senro.board") },
   ];
   if (slug === "postit-meeting") return [
     { kind: "video", url: "/media/postit-vote.mp4", poster: "/media/postit-vote.jpg",

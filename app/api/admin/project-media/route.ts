@@ -1,3 +1,5 @@
+import { changeMedia, listMedia, MediaError, updateSchema } from "@/lib/media-catalog";
+import { getBasePortfolioData } from "@/lib/repository";
 import { isAdmin, safeOrigin } from "@/lib/auth";
 import { db, rows } from "@/lib/db";
 import { saveMedia } from "@/lib/media-storage";
@@ -20,6 +22,17 @@ export async function GET(req: Request) {
   if (denied) return denied;
   const project = new URL(req.url).searchParams.get("project") ?? "";
   if (!uuid.test(project)) return error("프로젝트를 선택해 주세요.");
+  if (new URL(req.url).searchParams.get("view") === "gallery") {
+    const data = await getBasePortfolioData();
+    const p = data.projects.find(item => item.id === project);
+    if (!p) return error("공개 프로젝트만 갤러리를 편집할 수 있습니다.", 404);
+    const gallery = await listMedia(data, p.slug);
+    return Response.json({
+      revision: gallery.revision,
+      entries: gallery.entries.filter(item => item.publish).map(({ id, caption, order, cover, kind }) =>
+        ({ id, caption, order, cover, kind })),
+    });
+  }
   const items = await rows(
     `SELECT a.id, a.caption, a.caption_en, a.file_name, a.media_type, a.is_public, l.display_order,
        (a.source = ANY($2::text[]) AND NOT EXISTS (
@@ -99,6 +112,25 @@ export async function PATCH(req: Request) {
   const denied = await authorize(req);
   if (denied) return denied;
   const data = await req.json().catch(() => null);
+  if (data?.view === "gallery") {
+    if (!uuid.test(data.project)) return error("프로젝트를 선택해 주세요.");
+    const base = await getBasePortfolioData();
+    const p = base.projects.find(item => item.id === data.project);
+    if (!p) return error("공개 프로젝트를 선택해 주세요.", 404);
+    const change = updateSchema.safeParse({
+      target: p.slug, revision: data.revision, id: data.id, order: data.order, cover: data.cover,
+    });
+    if (!change.success) return error("갤러리 항목과 순서를 확인해 주세요.");
+    try {
+      const current = await listMedia(base, p.slug);
+      if (!current.entries.some(e => e.id === change.data.id && e.publish)) return error("공개된 자료를 선택해 주세요.", 409);
+      await changeMedia(base, change.data);
+      return Response.json({ saved: true });
+    } catch (err) {
+      if (err instanceof MediaError) return error(err.message, err.status);
+      return error("갤러리를 저장하지 못했습니다.", 500);
+    }
+  }
   if (!uuid.test(data?.id) || !uuid.test(data?.project) || typeof data?.visible !== "boolean")
     return error("자료와 공개 설정을 확인해 주세요.");
   const result = await db().query(

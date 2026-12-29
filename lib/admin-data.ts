@@ -1,4 +1,5 @@
 import 'server-only';
+import {pairedStudy} from './study';
 import {randomUUID} from 'node:crypto';
 import {db,rows} from './db';
 import {resourceConfig} from './admin-resources';
@@ -65,6 +66,10 @@ export async function validateResource(entity:string,payload:unknown,mode:'creat
    const supplied=(v:unknown)=>v!=null&&String(v).trim()!=='';
    if(!(ko in data)||!(key in data)||supplied(data[ko])!==supplied(data[key]))throw new Error('Invalid language pair: '+ko+' / '+key);
   }
+ }
+ if(entity==='projects' && columns.includes('content_markdown_en') &&
+    !pairedStudy(String(data.content_markdown??''),String(data.content_markdown_en??''))){
+  throw new Error('Invalid study · 한국어와 영어의 섹션 종류, 순서, 내용 유무, 숨김 상태를 맞춰 주세요.');
  }
  if(!Object.keys(data).length)throw new Error('No editable values supplied');
  return data;

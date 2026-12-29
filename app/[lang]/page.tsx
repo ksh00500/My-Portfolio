@@ -111,6 +111,7 @@ export default async function Home({
                     id: m.id,
                     name: metricLabel(m.metric_name, lang),
                     value: m.display_value,
+                      measured: m.measured_at,
                     verified: m.is_verified === true,
                   })),
                 liveUrl: featured.live_url,

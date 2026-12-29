@@ -1,6 +1,8 @@
 export type Locale = 'ko' | 'en';
 /** Physical project columns take precedence. Legacy localization keys remain optional so old imported records still render. */
 export interface Project {
+ featured_order?:number|null;team_size?:number|null;team_label?:string|null;organization?:string|null;
+ tech_stack_summary?:string|null;evidence_url?:string|null;content_markdown_en?:string|null;
  coverUrl?:string;
  gallery?:Record<Locale, import("./project-media").ProjectSlide[]>;
  id:string;slug:string;name:string;name_en?:string|null;
@@ -20,7 +22,7 @@ export interface Technology {
  description:string|null;description_ko?:string|null;description_en?:string|null;display_order:number;[key:string]:unknown;
 }
 export interface Relation {project_id:string;technology_id:string;usage_note:string|null;is_primary:boolean;}
-export interface Metric {id:string;project_id:string;metric_key:string;metric_name:string;display_value:string;comparison:string;is_verified:boolean}
+export interface Metric {measured_at?:string|null;source_type?:string|null;note?:string|null;id:string;project_id:string;metric_key:string;metric_name:string;display_value:string;comparison:string;is_verified:boolean}
 export interface Recognition {id:string;title:string;title_en:string|null;recognition_type:string;award_name:string;award_name_en:string|null;rank_or_result:string|null;awarded_at:string|null;related_project_id:string|null;[key:string]:unknown}
 export interface Experience {id:string;name:string;name_en:string|null;category:string;organization:string|null;role:string|null;role_en?:string|null;started_at:string|null;ended_at:string|null;period_label:string|null;status:string|null;is_ongoing:boolean;is_highlight:boolean;[key:string]:unknown}
 export interface Participation {id:string;title:string;started_at:string|null;ended_at:string|null;attendance_status:string;[key:string]:unknown}

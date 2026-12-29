@@ -30,6 +30,23 @@ export async function checkProjectMedia(port, password) {
   for (const name of ["projects", "media_assets", "asset_links", "dev_logs"]) {
     assert.ok(resources.some(item => item.name === name && item.available), name + " is not available to the editor");
   }
+  const editStudy = (values, status) => request("/api/admin/projects/" + project, status, {
+    method: "PUT", headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify(values),
+  });
+  const previous = projects.find(p => p.id === project);
+  const koStudy = "## [flow] 구성\n\n화면 → 서버\n\n## [off] [issue] 내부\n\nHIDDEN_KO";
+  const enStudy = "## [flow] Design\n\nClient → Server\n\n## [off] [issue] Private\n\nHIDDEN_EN";
+  await editStudy({content_markdown:koStudy,content_markdown_en:enStudy.replace("[off] ","")},400);
+  await editStudy({content_markdown:koStudy,content_markdown_en:enStudy},200);
+  for (const source of ["/api/portfolio","/api/projects","/api/projects/"+slug,"/ko/projects/"+slug,"/en/projects/"+slug]) {
+    const text = await (await request(source,200)).text();
+    assert.doesNotMatch(text,/HIDDEN_KO|HIDDEN_EN/);
+    if (!source.startsWith("/api/")) assert.match(text,/study-system/);
+  }
+  await editStudy({content_markdown:previous.content_markdown || null,
+    content_markdown_en:previous.content_markdown ? previous.content_markdown_en || "Test fixture" : null},200);
+  console.log("PASS paired section updates, hidden-block mismatch rejection and draft removal from public API and pages.");
   const logs = "/api/admin/dev_logs";
   await request(logs, 401);
   await request(logs, 401, { method: "POST" });
@@ -112,6 +129,24 @@ export async function checkProjectMedia(port, password) {
     const asset = (await publicItems()).find(a => a.id === id);
     assert.equal(asset.caption, caption);
     assert.equal(asset.caption_en, "English " + caption);
+    if (ext === "jpg") {
+      const gallery = listing + "&view=gallery";
+      await request(gallery, 401);
+      const getGallery = async () => (await request(gallery, 200, { headers })).json();
+      const before = await getGallery();
+      const update = (revision, cover, expected) => request(endpoint, expected, {
+        method: "PATCH", headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ view: "gallery", project, id: "db:" + id, revision, order: 17, cover }),
+      });
+      await update(before.revision, true, 200);
+      await update(before.revision, false, 409);
+      const after = await getGallery();
+      assert.ok(after.entries.some(e => e.id === "db:" + id && e.order === 17 && e.cover));
+      const detail = await (await request("/api/projects/" + slug, 200)).json();
+      assert.equal(detail.project.coverUrl, asset.external_url);
+      await update(after.revision, false, 200);
+      console.log("PASS admin and MCP gallery order, cover and stale edit rejection.");
+    }
     const path = asset.external_url;
     assert.ok(path.startsWith("/api/project-media/"));
     const page = await (await request("/ko/projects/" + slug, 200)).text();

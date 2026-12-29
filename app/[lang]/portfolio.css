@@ -256,3 +256,8 @@ html:has(.project-preview[open]) { overflow: hidden; }
   }
   .project-preview :is(.case-hero, .case-paper) { padding: 10pt 0; }
 }
+.project-result-link .archive-pick {
+  display: inline-block; margin-right: 8px; color: #08694a;
+  font-size: .91em; font-weight: 720; white-space: nowrap;
+}
+.project-result-link :is(strong, .project-summary, small) { min-width: 0; overflow-wrap: anywhere; }

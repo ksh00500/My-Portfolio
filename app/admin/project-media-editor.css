@@ -25,3 +25,9 @@
   .media-editor .media-form-row { display: grid; grid-template-columns: minmax(0,1fr); }
   .media-editor :is(input,select) { font-size: 16px; }
 }
+.media-editor .gallery-controls { padding-block: 14px; border-block: 1px solid #b7cdbf; margin: 16px 0; }
+.media-editor .gallery-controls form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
+.media-editor .gallery-controls form span { flex: 1 1 180px; overflow-wrap: anywhere; }
+.media-editor .gallery-controls form label { display: flex; align-items:center; gap: 6px; }
+.media-editor .gallery-controls input[type=number] { width: 85px; }
+.media-editor .gallery-controls input[type=checkbox] { width: auto; }
