@@ -11,6 +11,7 @@ const focalPoint = (point?: PhotoFocus) => point && point.x + "% " + point.y + "
 
 export function Hero({
   photo,
+  photoAlt,
   lang,
   title,
   subtitle,
@@ -20,6 +21,7 @@ export function Hero({
   school,
 }: {
   photo?: HomePhoto;
+  photoAlt: string;
   lang: Locale;
   title: string;
   subtitle: string;
@@ -36,11 +38,6 @@ export function Hero({
       ? title.replace(" 상인", "\n상인")
       : title.replace(" Who", "\nWho")
     : title;
-  const lead = defaultLead
-    ? ko
-      ? subtitle.slice(subtitle.indexOf("\n") + 1).replace(", ", ",\n")
-      : "I plan, build and run web services and real-time games."
-    : subtitle;
   const items = picks.map((p) => ({
     name: projectName(p, lang),
     slug: p.slug,
@@ -66,8 +63,7 @@ export function Hero({
           src={photo?.url ?? "/images/siho-mountain.png"}
           unoptimized={!!photo}
           referrerPolicy="no-referrer"
-          alt={photo ? (!ko && photo.caption_en || photo.caption)
-            : ko ? `산 위 바위에 앉아 있는 ${name}` : `${name} sitting on a rock above the city`}
+          alt={photo ? (!ko && photo.caption_en || photo.caption) : photoAlt}
           fill
           preload
           sizes="(max-width: 760px) 100vw, 68vw"
@@ -81,7 +77,7 @@ export function Hero({
           {headline || name}
         </h1>
         <p className="opening-lead" data-default={defaultLead}>
-          {lead}
+          {subtitle}
         </p>
         <div className="opening-actions">
           {picks.length > 0 && (

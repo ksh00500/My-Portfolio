@@ -9,6 +9,7 @@ import { useSwipe } from "./useSwipe";
 import type { Locale } from "@/lib/types";
 
 export interface FeaturedStory {
+  intro: string;
   coverUrl?: string;
   showLobby?: boolean;
   name: string;
@@ -89,7 +90,7 @@ export function FeaturedSequence({ story, lang }: { story: FeaturedStory; lang: 
   return (
     <div className="spotlight" data-topic={sections[index].key}>
       <div className="spotlight-title">
-        <span className="eyebrow">02 / FEATURED PROJECT</span>
+        <span className="eyebrow">02 / {ko ? "대표작" : "Featured project"}</span>
         <div>
           <h2 id="featured-title">{story.name}</h2>
           <span className="project-state" data-live={!!story.liveUrl}>{story.status}</span>
@@ -126,9 +127,7 @@ export function FeaturedSequence({ story, lang }: { story: FeaturedStory; lang: 
                   <p className="story-lead">{summary || story.name}</p>
                   {story.description && story.description !== story.summary
                     ? <p>{story.description}</p>
-                    : senro && <p>{ko
-                      ? "같은 색 타일을 세 개 이상 연결해 먼저 7점을 얻으면 이깁니다. AI와 연습하거나 친구를 초대해 대결할 수 있어요."
-                      : "Connect at least three tiles of one color and be first to seven points. Practice against the AI or invite a friend."}</p>}
+                    : senro && <p>{story.intro}</p>}
                   <p className="story-period">{story.period}</p>
                 </>
               )}

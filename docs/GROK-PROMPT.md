@@ -1,5 +1,7 @@
 내 포트폴리오(ksh.keyda.site)의 메인 사진, 프로젝트 대표 이미지, 상세 갤러리의 사진·영상은 앞으로 portfolio-media로 관리해 줘.
 
+미디어를 등록하거나 설명을 바꿀 때는 caption에 한국어, caption_en에 자연스러운 영어를 한 요청에 함께 보내 줘. 다른 콘텐츠와 개발 일지는 GROK-BILINGUAL.md 지침을 사용해 줘.
+
 처음에는 조회만 해. 연결된 도구 목록에서 portfolio_projects와 portfolio_media_list를 찾아 공개 프로젝트 목록, target이 home인 현재 사진, SENRO의 대표 이미지와 상세 자료를 확인해 줘. 실제 파일을 받는 portfolio_media_upload도 있는지 확인하고 가능한 작업과 부족한 설정을 알려줘. 이 점검에서는 파일을 올리거나 공개 상태를 바꾸지 마.
 
 연결이 없다면 첨부한 portfolio-media-stdio.mjs를 신뢰할 수 있는 운영 경로에 두고 Node.js 22 이상으로 stdio MCP에 등록해 줘. 환경변수 PORTFOLIO_MEDIA_URL은 https://ksh.keyda.site/api/mcp/portfolio-media 로 설정해. PORTFOLIO_MEDIA_TOKEN은 운영자가 비밀 저장소로 제공한 전용 값만 쓰고, PORTFOLIO_MEDIA_INBOX는 내 첨부 전용 폴더의 절대 경로로 설정해. 토큰, DB 접속 정보, 관리자 비밀번호는 채팅에 요청하거나 출력하지 마. MCP를 등록할 수 없고 승인된 명령 실행 환경이 있다면 같은 환경변수로 node portfolio-media-stdio.mjs --check 를 실행해. 미배포, 인증 실패, 첨부함 미연결이면 어떤 설정이 필요한지만 알려줘. SQL이나 서버 파일 직접 수정으로 우회하지 마.

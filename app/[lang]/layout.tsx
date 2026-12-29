@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Nav } from "@/components/Nav";
+import { publicCopy } from "@/lib/repository";
 import { DocumentLanguage } from "@/components/DocumentLanguage";
 import { CinematicMotion } from "@/components/CinematicMotion";
 import { ProjectNavigation } from "@/components/PortfolioNavState";
@@ -23,18 +24,15 @@ export async function generateMetadata({
 }: {
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
-  const { lang } = await params;
-  return lang === "en"
-    ? {
-        title: { absolute: "Siho Kim | Full-stack developer" },
-        description:
-          "Projects, experience, and education. A full-stack developer building web services and real-time games.",
-        openGraph: {
-          title: "Siho Kim | Full-stack developer",
-          locale: "en_US",
-        },
-      }
-    : {};
+  const lang = (await params).lang === "en" ? "en" : "ko";
+  const copy = await publicCopy();
+  const title = copy["meta.title"][lang]!;
+  const description = copy["meta.description"][lang]!;
+  return {
+    title: {absolute: title, template: lang === "en" ? "%s | Siho Kim" : "%s | 김시호"},
+    description,
+    openGraph: {title, description, type: "website", locale: lang === "en" ? "en_US" : "ko_KR"},
+  };
 }
 export default async function LanguageLayout({
   children,

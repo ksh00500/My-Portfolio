@@ -273,7 +273,7 @@ export function TechAtlas({
   const header = (
     <div className="section-heading">
       <div>
-        {!story && <span className="eyebrow">04 / TECHNICAL SKILLS</span>}
+        {!story && <span className="eyebrow">04 / {ko ? "기술" : "Technical skills"}</span>}
         <h2 id="skills-title">{searching ? ko ? "전체 탐색" : "Portfolio index" : title}</h2>
       </div>
       {guide && <p>{guide}</p>}

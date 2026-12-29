@@ -1,6 +1,6 @@
 # 포트폴리오 미디어 연동
 
-포트폴리오 웹 앱을 한 번 배포하고, 그록봇 호스트에 전용 토큰과 첨부함을 설정한다. 이후 사진·영상 변경은 다음 페이지 요청에 반영된다. 사이트 재빌드나 데이터베이스 마이그레이션은 필요 없다.
+운영 사이트에는 한영 미디어 목록 이관이 적용됐다. 기존 설정을 유지한다. 새 환경의 DB 준비는 [한영 콘텐츠와 개발 일지](BILINGUAL.md)를 참고한다. 이후 사진·영상 변경은 다음 페이지 요청에 반영된다.
 
 ## 운영자에게 보낼 내용
 
@@ -89,10 +89,10 @@ printf '%s' '{"target":"home"}' | node /opt/portfolio/portfolio-media-stdio.mjs 
 | `portfolio_media_add` | `url`로 지속적으로 공개할 HTTPS 이미지·영상 직링크 또는 YouTube 링크를 등록한다. 외부 파일은 복사하지 않는다. |
 | `portfolio_media_update` | 대상 내부의 `id`로 설명, 순서, 대표 이미지, 공개·보관 상태나 메인 사진 위치를 갱신한다. |
 
-모든 쓰기에 `target`과 해당 목록의 최신 `revision`을 넣는다. 등록할 때는 `caption`도 필수다. `caption_en`은 선택이다. 새 파일은 기본 비공개다. 아래 예시는 실제 응답의 값으로 바꿔 사용한다.
+모든 쓰기에 `target`과 해당 목록의 최신 `revision`을 넣는다. 등록하거나 설명을 바꿀 때는 `caption`과 `caption_en`이 모두 필요하다. 새 파일은 기본 비공개다. 아래 예시는 실제 응답의 값으로 바꿔 사용한다.
 
 ```json
-{ "target": "senro", "revision": "조회한 값", "filename": "demo.mp4", "caption": "온라인 대국 시연", "order": 10 }
+{ "target": "senro", "revision": "조회한 값", "filename": "demo.mp4", "caption": "온라인 대국 시연", "caption_en": "Online match demo", "order": 10 }
 ```
 
 - 성공하면 변경한 항목의 `id`와 새 목록 및 `revision`이 반환된다. 사용자가 사이트 적용을 요청하면 이 값을 사용해 `publish: true`로 공개한다. `order`는 작은 수가 먼저다. 프로젝트 대표는 공개 이미지에만 `cover: true`를 지정한다. 대표 해제는 `cover: false`다.
@@ -102,6 +102,6 @@ printf '%s' '{"target":"home"}' | node /opt/portfolio/portfolio-media-stdio.mjs 
 
 ## 4. 운영과 복구
 
-- 업로드 원본과 `catalog-v1.json`은 기존 `project-media` 볼륨의 `/var/lib/portfolio/media`에 함께 보관한다. 공개 프로젝트에 대한 관리자의 DB 자료와 번들 예시도 목록에 표시된다. 봇의 표시 설정은 볼륨에 저장되며 관리자가 DB에서 비공개로 바꾼 자료를 다시 공개할 수 없다. 프로젝트 이름이 바뀌어도 내부 ID가 같으면 설정이 유지된다.
+- 원본은 기존 `project-media` 볼륨의 `/var/lib/portfolio/media`에 보관한다. 설명과 순서, 공개 상태는 DB의 `portfolio_media_catalog`에 보관한다. 이관 이전의 `catalog-v1.json`은 신규 쓰기가 반영되지 않는다. 관리자가 DB에서 비공개로 바꾼 자료는 MCP로 다시 공개할 수 없다.
 - 원본 영구 삭제 도구는 없다. 사이트에서 숨긴 서버 업로드는 공개 파일 경로도 차단된다. 이미 받은 사본, 정적 번들 파일이나 외부 호스팅 주소 자체의 공개 권한은 바뀌지 않는다. DB와 별도로 볼륨 전체를 주기적으로 백업하고 여유 공간을 확인한다. 새 볼륨 생성이나 볼륨 삭제 명령을 실행하지 않는다.
 - 수정 도중 강제 종료해 잠금이 계속 남으면 웹 쓰기를 중단하고 다른 작업이 없는지 확인한다. 백업 후 운영자가 볼륨의 `.catalog.lock`을 확인한다. 손상된 목록을 빈 목록으로 덮어쓰지 않는다. 토큰을 교체하거나 비워서 연동을 끌 때는 웹 컨테이너와 봇 프로세스에 변경된 설정을 적용한다. 토큰을 제거해도 기존 공개 콘텐츠는 그대로 유지된다.

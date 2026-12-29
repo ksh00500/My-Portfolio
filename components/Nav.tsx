@@ -87,6 +87,7 @@ export function Nav({ lang }: { lang: Locale }) {
     { href: `/${lang}#tech`, label: ko ? "기술" : "Skills" },
     { href: `/${lang}/experience`, label: ko ? "경력" : "Experience" },
     { href: `/${lang}/recognition`, label: ko ? "수상" : "Awards" },
+    { href: `/${lang}/devlog`, label: ko ? "개발 일지" : "Dev log" },
     {
       href: `/${lang}#contact`,
       label: ko ? "연락하기" : "Contact",

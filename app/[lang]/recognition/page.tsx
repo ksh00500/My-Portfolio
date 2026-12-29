@@ -12,22 +12,16 @@ export default async function RecognitionArchive({
   const { lang: raw } = await params;
   const lang: Locale = raw === "en" ? "en" : "ko";
   const ko = lang === "ko";
-  const d = await getPortfolioData();
+  const d = await getPortfolioData(lang);
   return (
     <section className="page-top">
       <div className="wrap">
         <Link href={`/${lang}`} className="breadcrumb">
           ← {ko ? "홈" : "Home"}
         </Link>
-        <span className="eyebrow">AWARDS & CREDENTIALS</span>
-        <h1 className="archive-heading">
-          {ko ? "수상 및 자격" : "Awards & credentials"}
-        </h1>
-        <p className="archive-intro">
-          {ko
-            ? "대회 수상, 장학 이력과 취득한 자격을 모았습니다."
-            : "Competition awards, scholarships, and acquired credentials."}
-        </p>
+        <span className="eyebrow">{ko ? "수상 및 자격" : "Awards & credentials"}</span>
+        <h1 className="archive-heading">{d.content["recognition.title"][lang]}</h1>
+        <p className="archive-intro">{d.content["archive.recognition.description"][lang]}</p>
         {d.recognitions.length > 0 ? (
           <RecognitionShowcase
             recognitions={[...d.recognitions].sort((a, b) =>

@@ -1,0 +1,23 @@
+.log-editor { display: grid; grid-template-columns: minmax(180px,22%) minmax(0,1fr); gap: 22px; }
+.log-editor fieldset, .log-editor fieldset label, .log-editor .log-fields > div, .log-editor aside { display:grid; min-width:0; align-content:start; border:0; margin:0; padding:0; gap:14px; }
+.log-editor fieldset label { gap:7px; font-size:14px; color:#cce0d6; }
+.log-editor :is(select,textarea,input) { font:inherit; font-size:16px; line-height:1.55; width:100%; min-width:0; }
+.log-editor textarea { resize:vertical; }
+.log-editor :is(.log-fields,.log-meta) { display:grid; gap:14px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.log-editor .log-meta { grid-template-columns: 170px 1fr 1fr; }
+.log-editor .log-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.log-editor .log-controls [aria-pressed=true], .log-editor .log-controls .log-publish { color:#10271d; background:#ace6c7; }
+.log-editor .log-controls a { color:#ace6c7; }
+.log-editor fieldset > p { color:#c5d0c9; font-size:14px; margin:0; }
+.log-editor article { background:#f5f7f2; color:#10261c; padding:clamp(18px,4vw,50px); min-width:0; overflow-wrap:anywhere; }
+.log-editor article h1 { margin:0 0 1em; line-height:1.35; font-size:32px; }
+.log-editor .admin-records strong { overflow-wrap:anywhere; max-width:100%; }
+@media(max-width:1180px) {
+ .log-editor { grid-template-columns:minmax(0,1fr); }
+ .log-editor .admin-records { max-height:200px; }
+}
+@media(max-width:880px) {
+ .log-editor :is(.log-fields,.log-meta) { grid-template-columns:minmax(0,1fr); }
+ .admin-screen:has(.log-editor) { padding:16px; }
+ .admin-layout:has(.log-editor) { grid-template-columns:minmax(0,1fr); }
+}

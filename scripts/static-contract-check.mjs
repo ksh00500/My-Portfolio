@@ -19,7 +19,7 @@ assert(types.includes('summary:string|null')&&types.includes('description:string
 assert(types.includes('description:string|null;description_ko?'));
 assert(res.includes('asset_id profile_id project_id experience_id recognition_id certification_id'));
 const relationRoute=read('app/api/admin/project-technologies/route.ts');
-assert(relationRoute.includes('INSERT INTO project_technologies(project_id,technology_id,usage_note,is_primary)'));
+assert(relationRoute.includes('INSERT INTO project_technologies(project_id,technology_id,usage_note,usage_note_en,is_primary)'));
 assert(!/SET.*verification_status/.test(relationRoute));
 const files=[];function walk(folder){for(const f of readdirSync(new URL(folder,root),{withFileTypes:true})){if(f.isDirectory())walk(folder+f.name+'/');else if(/\.(tsx?|mjs)$/.test(f.name))files.push(folder+f.name)}}for(const dir of ['app/','lib/','components/'])walk(dir);
 for(const path of files){const s=read(path);assert(!/SELECT\s+\*\s+FROM\s+profile\b/i.test(s),`legacy profile query ${path}`)}

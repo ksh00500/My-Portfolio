@@ -7,6 +7,7 @@ import { cache } from "react";
 import { applyMedia } from "./media-catalog";
 import type {
   PortfolioData,
+  Locale,
   Project,
   Technology,
   Relation,
@@ -69,6 +70,11 @@ async function readPublic<T>(
   const where = info.names.has("is_public") ? " WHERE is_public = true" : "";
   return rows<T>(`SELECT * FROM ${quoted(table)}${where}${order}`);
 }
+export const publicCopy = cache(async (): Promise<Copy> =>
+  resolveSiteContent(await readPublic<{key: string; ko: string | null; en: string | null}>(
+    "site_content", ["display_order", "key"],
+  )),
+);
 function normalProject(raw: Record<string, unknown>): Project {
   const r = safeRecord(raw);
   // The real schema's summary/description/content_markdown are the source of truth;
@@ -128,7 +134,7 @@ async function publicRelations(): Promise<Relation[]> {
     !info.names.has("technology_id")
   )
     return [];
-  return rows<Relation>(`SELECT pt.project_id,pt.technology_id,${info.names.has("usage_note") ? "pt.usage_note" : "NULL::text AS usage_note"},${info.names.has("is_primary") ? "pt.is_primary" : "false AS is_primary"}
+  return rows<Relation>(`SELECT pt.project_id,pt.technology_id,${info.names.has("usage_note") ? "pt.usage_note" : "NULL::text AS usage_note"},${info.names.has("usage_note_en") ? "pt.usage_note_en" : "NULL::text AS usage_note_en"},${info.names.has("is_primary") ? "pt.is_primary" : "false AS is_primary"}
  FROM project_technologies pt JOIN projects p ON p.id=pt.project_id JOIN technologies t ON t.id=pt.technology_id
  WHERE p.is_public=true AND t.is_public=true ORDER BY pt.project_id,pt.technology_id`);
 }
@@ -154,7 +160,19 @@ async function publicAssetLinks(): Promise<Record<string, unknown>[]> {
     `SELECT * FROM asset_links${info.names.has("is_public") ? " WHERE is_public=true" : ""}`,
   );
 }
-export const getBasePortfolioData = cache(async (): Promise<PortfolioData> => {
+// Project the requested language before resolving links and evidence titles.
+// Read-only API and bot callers retain the original Korean fields and both locales.
+function localized<T extends object>(record: T, lang: Locale): T {
+  if (lang !== "en") return record;
+  const row = { ...record } as Record<string, unknown>;
+  for (const [key, text] of Object.entries(record)) {
+    if (!key.endsWith("_en") || typeof text !== "string" || !text.trim()) continue;
+    const original = key.slice(0, -3);
+    if (Object.hasOwn(record, original)) row[original] = text;
+  }
+  return row as T;
+}
+export const getBasePortfolioData = cache(async (lang: Locale = "ko"): Promise<PortfolioData> => {
   const [
     profilesRaw,
     projectsRaw,
@@ -170,7 +188,7 @@ export const getBasePortfolioData = cache(async (): Promise<PortfolioData> => {
     certifications,
     mediaAssets,
     assetLinks,
-    contents,
+    copy,
     technologyEvidence,
     projectExperiences,
   ] = await Promise.all([
@@ -228,15 +246,13 @@ export const getBasePortfolioData = cache(async (): Promise<PortfolioData> => {
     ]),
     readPublic<Record<string, unknown>>("media_assets", ["created_at", "id"]),
     publicAssetLinks(),
-    readPublic<{ key: string; ko: string | null; en: string | null }>(
-      "site_content",
-      ["display_order", "key"],
-    ),
+    publicCopy(),
     readPublic<TechnologyEvidence>("technology_evidence", ["created_at", "id"]),
     readPublic<{project_id:string;experience_id:string;is_public?:boolean}>("project_experiences", ["project_id", "experience_id"]),
   ]);
-  const projects = projectsRaw.map(normalProject),
-    technologies = technologiesRaw.map(normalTechnology);
+  const projectLocale = <T extends object>(row: T) => localized(row, lang);
+  const projects = projectsRaw.map(projectLocale).map(normalProject),
+    technologies = technologiesRaw.map(projectLocale).map(normalTechnology);
   // Avoid accessing ids while the object is still being initialized.
   const experienceIds = new Set(experiences.map((e) => String(e.id)));
   const ids = {
@@ -280,14 +296,13 @@ export const getBasePortfolioData = cache(async (): Promise<PortfolioData> => {
       ids[occupied[0][1]].has(String(a[occupied[0][0]]))
     );
   });
-  const copy: Copy = resolveSiteContent(contents);
   const linkedAssetIds = new Set(
     visibleLinks.map((a) => String(a.asset_id ?? a.media_asset_id)),
   );
   const safeAssets = mediaAssets
     .filter((a) => linkedAssetIds.has(String(a.id)))
     .map(safeRecord);
-  const profile = profilesRaw[0] ? safeRecord(profilesRaw[0]) : null;
+  const profile = profilesRaw[0] ? projectLocale(safeRecord(profilesRaw[0])) : null;
   const data: PortfolioData = {
     profile,
     projects,
@@ -363,12 +378,24 @@ export const getBasePortfolioData = cache(async (): Promise<PortfolioData> => {
     .filter((link) => ids.project.has(link.project_id) && ids.experience.has(link.experience_id)
       && link.is_public !== false)
     .map(({ project_id, experience_id }) => ({ project_id, experience_id }));
-  data.technologyContexts = resolveTechnologyContexts(technologyEvidence, data, data.projectExperiences);
+  if (lang === "en") {
+    data.projectTechnologies = data.projectTechnologies.map(projectLocale);
+    data.projectMetrics = data.projectMetrics.map(projectLocale);
+    data.recognitions = data.recognitions.map(projectLocale);
+    data.participations = data.participations.map(projectLocale);
+    data.experiences = data.experiences.map(projectLocale);
+    data.education = data.education.map(projectLocale);
+    data.employment = data.employment.map(projectLocale);
+    data.leadership = data.leadership.map(projectLocale);
+    data.certifications = data.certifications.map(projectLocale);
+    data.mediaAssets = data.mediaAssets.map(projectLocale);
+  }
+  data.technologyContexts = resolveTechnologyContexts(technologyEvidence.map(projectLocale), data, data.projectExperiences);
   return data;
 });
-export const getPortfolioData = cache(async () => applyMedia(await getBasePortfolioData()));
-export async function getProjectBySlug(slug: string) {
-  const data = await getPortfolioData();
+export const getPortfolioData = cache(async (lang: Locale = "ko") => applyMedia(await getBasePortfolioData(lang)));
+export async function getProjectBySlug(slug: string, lang: Locale = "ko") {
+  const data = await getPortfolioData(lang);
   return { project: data.projects.find((p) => p.slug === slug) || null, data };
 }
 export async function inspectPublicSchema() {

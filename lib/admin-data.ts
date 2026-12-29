@@ -56,6 +56,16 @@ export async function validateResource(entity:string,payload:unknown,mode:'creat
   const required=columns.filter(k=>{const c=info.byName.get(k)!;return !c.nullable&&!c.defaultExpression&&!c.generated&&!c.identity});
   for(const key of required)if(data[key]===undefined||data[key]===null||data[key]==='')throw new Error(`Missing required field: ${key}`);
  }
+ // Korean-only drafts are allowed for journals. The publication constraint is in PostgreSQL.
+ if(entity!=='dev_logs'){
+  for(const key of columns.filter(col=>col.endsWith('_en'))){
+   const base=key.slice(0,-3);
+   const ko=columns.includes(base)?base:base+'_ko';
+   if(!columns.includes(ko)||(!(ko in data)&&!(key in data)))continue;
+   const supplied=(v:unknown)=>v!=null&&String(v).trim()!=='';
+   if(!(ko in data)||!(key in data)||supplied(data[ko])!==supplied(data[key]))throw new Error('Invalid language pair: '+ko+' / '+key);
+  }
+ }
  if(!Object.keys(data).length)throw new Error('No editable values supplied');
  return data;
 }
@@ -74,7 +84,7 @@ function recordId(row:Record<string,unknown>,keys:string[]){return keys.map(k=>S
 export async function adminList(entity:string){
  const {table,info,config,columns,primary}=await active(entity);
  const sort=info.names.has(config.sort)?config.sort:primary[0];
- const items=await rows<Record<string,unknown>>(`SELECT * FROM ${quoted(table)} ORDER BY ${quoted(sort)} NULLS LAST LIMIT 1000`);
+ const items=await rows<Record<string,unknown>>(`SELECT * FROM ${quoted(table)} ORDER BY ${quoted(sort)} ${entity==='dev_logs'?'DESC':'ASC'} NULLS LAST LIMIT 1000`);
  const meta=await resourceFields(entity);return {...meta,items};
 }
 export async function adminCreate(entity:string,payload:unknown){

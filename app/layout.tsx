@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./cinematic.css";
@@ -21,14 +22,14 @@ export const metadata: Metadata = {
     locale: "ko_KR",
   },
 };
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
     <html
-      lang="ko"
+      lang={(await headers()).get("x-portfolio-lang") === "en" ? "en" : "ko"}
       className={pretendard.variable}
       data-scroll-behavior="smooth"
     >
