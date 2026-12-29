@@ -2,6 +2,8 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { z } from "zod";
+import { rows } from "./db";
+import { tableInfo } from "./schema-introspection";
 import { mediaPath, mediaRoot, publicPath, storedMime } from "./media-storage";
 import { mediaKind, mediaUrl, projectMedia, type ProjectSlide } from "./project-media";
 import type { PhotoFocus, PortfolioData, Project } from "./types";
@@ -19,7 +21,7 @@ const fields = {
   focus: point.optional().describe("사용자 메인 사진 PC 초점. 왼쪽 위가 (0, 0), 중앙이 (50, 50)"),
   mobile_focus: point.optional().describe("사용자 메인 사진 모바일 초점. PC와 독립적으로 적용"),
   caption: text.optional(),
-  caption_en: text.optional(),
+  caption_en: text.optional().describe("영문 설명. 등록하거나 한국어 설명을 바꿀 때 함께 전송"),
   order: z.number().int().min(0).max(99999).optional(),
   publish: z.boolean().optional().describe("새 항목은 기본 비공개. true는 즉시 공개, false는 숨김"),
 };
@@ -30,7 +32,7 @@ const mutation = {
   cover: z.boolean().optional().describe("공개 이미지에만 true. false는 대표 이미지 해제"),
   replace_id: id.optional().describe("공개와 동시에 같은 대상의 기존 항목을 숨기고 순서와 대표 지정을 승계"),
 };
-export const uploadSchema = z.strictObject({ ...mutation, caption: text });
+export const uploadSchema = z.strictObject({ ...mutation, caption: text, caption_en: text });
 export const linkSchema = uploadSchema.extend({ url: z.string().max(2048) });
 export const updateSchema = z.strictObject({ ...mutation, id });
 
@@ -58,6 +60,11 @@ const projectKey = (id: string) => "project:" + id;
 
 async function readCatalog(): Promise<Catalog> {
   try {
+    if ((await tableInfo("portfolio_media_catalog")).exists) {
+      const [record] = await rows<{manifest: unknown}>("SELECT manifest FROM portfolio_media_catalog WHERE singleton");
+      if (!record) throw new MediaError("미디어 목록을 먼저 이관하세요.", 503);
+      return catalogSchema.parse(record.manifest);
+    }
     return catalogSchema.parse(JSON.parse(await readFile(file, "utf8")));
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return { format: 1, groups: [] };
@@ -67,6 +74,12 @@ async function readCatalog(): Promise<Catalog> {
 }
 
 async function writeCatalog(catalog: Catalog) {
+  if ((await tableInfo("portfolio_media_catalog")).exists) {
+    const saved = await rows("UPDATE portfolio_media_catalog SET manifest=$1::jsonb WHERE singleton RETURNING singleton",
+      [JSON.stringify(catalogSchema.parse(catalog))]);
+    if (saved.length !== 1) throw new MediaError("미디어 목록 저장 실패", 503);
+    return;
+  }
   const tmp = mediaPath("." + randomUUID() + ".tmp");
   try {
     await writeFile(tmp, JSON.stringify(catalogSchema.parse(catalog)), { flag: "wx", mode: 0o600 });
@@ -92,8 +105,8 @@ export function externalSource(input: string, caption: string): Source {
 
 function entries(data: PortfolioData, group: Group, project?: Project): Entry[] {
   const base: ProjectSlide[] = project ? projectMedia(data, project, "ko").slides
-    : [{ id: defaultHome, kind: "image", url: "/images/siho-mountain.png", caption: "기본 메인 사진" }];
-  const english = project ? projectMedia(data, project, "en").slides : [];
+    : [{ id: defaultHome, kind: "image", url: "/images/siho-mountain.png", caption: data.content["media.home"].ko! }];
+  const english = project ? projectMedia(data, project, "en").slides : [{caption: data.content["media.home"].en!}];
   const added = group.added.map(source => {
     const kind = mediaKind(source.url);
     if (!kind || mediaUrl(source.url) !== source.url ||
@@ -154,7 +167,7 @@ export async function changeMedia(data: PortfolioData, change: Change, source?: 
   const { target, revision, replace_id, cover, publish, order, caption, caption_en, focus, mobile_focus } = change;
   const { project, key } = resolveTarget(data, target);
   await mkdir(/* turbopackIgnore: true */ mediaRoot, { recursive: true });
-  // Serialize the read/check/rename across workers sharing the same volume.
+  // Serialize the read/check/save across workers sharing the same volume.
   const lock = await open(lockFile, "wx", 0o600).catch(e => {
     if (e.code === "EEXIST") throw new MediaError("다른 변경이 진행 중입니다. 목록을 다시 확인하세요.", 409);
     throw e;
@@ -166,6 +179,8 @@ export async function changeMedia(data: PortfolioData, change: Change, source?: 
     if (revision !== before.revision) throw new MediaError("목록이 바뀌었습니다. 최신 목록을 다시 확인하세요.", 409);
     const current = "id" in change ? before.entries.find(item => item.id === change.id) : undefined;
     if (!source && !current) throw new MediaError("대상에 해당 항목이 없습니다.", 404);
+    if (Boolean(caption) !== Boolean(caption_en))
+      throw new MediaError("설명을 추가하거나 바꿀 때 caption과 caption_en을 함께 보내 주세요.");
     const itemId = source?.id ?? current!.id;
     const kind = source ? mediaKind(source.url) : current!.kind;
     const replaced = before.entries.find(item => item.id === replace_id);
@@ -200,7 +215,7 @@ export async function changeMedia(data: PortfolioData, change: Change, source?: 
     await writeCatalog(catalog);
     return { ...after, id: itemId };
   } finally {
-    // A cleanup failure after rename must never delete a committed upload.
+    // A cleanup failure after save must never delete a committed upload.
     await lock.close().catch(() => console.error("[media] catalog lock close failed"));
     await unlink(lockFile).catch(() => console.error("[media] catalog lock removal failed"));
   }

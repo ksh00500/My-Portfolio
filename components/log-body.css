@@ -1,0 +1,8 @@
+.log-body { overflow-wrap: anywhere; font-size: clamp(16px,1.35vw,18px); line-height: 1.9; letter-spacing: -.012em; }
+.log-body h2 { font-size: 1.42em; line-height: 1.4; margin: 2.2em 0 .8em; letter-spacing: -.035em; }
+.log-body p, .log-body ul, .log-body pre { margin: 0 0 1.35em; }
+.log-body p { white-space: pre-line; }
+.log-body ul { padding-left: 1.35em; list-style: disc; }
+.log-body li { margin: .2em 0; }
+.log-body pre { overflow-x: auto; padding: 1.2em; border-radius: 8px; font: .86em/1.7 ui-monospace, monospace; background: #12251f; color: #e1f3e8; }
+.log-body > :first-child { margin-top: 0; }

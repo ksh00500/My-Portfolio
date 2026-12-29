@@ -11,7 +11,7 @@ export default async function ExperienceArchive({
   const { lang: raw } = await params;
   const lang: Locale = raw === "en" ? "en" : "ko";
   const ko = lang === "ko";
-  const d = await getPortfolioData();
+  const d = await getPortfolioData(lang);
   const work = d.experiences.filter(
     (e) => e.category === "Work" || e.category === "Education",
   );
@@ -31,13 +31,9 @@ export default async function ExperienceArchive({
         <Link href={`/${lang}`} className="breadcrumb">
           ← {ko ? "홈" : "Home"}
         </Link>
-        <span className="eyebrow">EXPERIENCE</span>
-        <h1 className="archive-heading">{ko ? "경력과 활동" : "Experience"}</h1>
-        <p className="archive-intro">
-          {ko
-            ? "실무, 교육, 팀 활동에서 쌓은 경험을 정리했습니다."
-            : "Work, education, and activities I have taken part in."}
-        </p>
+        <span className="eyebrow">{ko ? "경험" : "Experience"}</span>
+        <h1 className="archive-heading">{d.content["archive.experience.title"][lang]}</h1>
+        <p className="archive-intro">{d.content["archive.experience.description"][lang]}</p>
         {groups.map(
           ([title, items]) =>
             items.length > 0 && (

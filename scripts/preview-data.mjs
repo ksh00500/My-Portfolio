@@ -218,4 +218,6 @@ export async function createPreviewData(db) {
     });
   }
   await addPreviewHistory({ data, insert, experience, uuid, date });
+  await db.exec(readFileSync(new URL("../db/bilingual-journal.sql", import.meta.url), "utf8"));
+  await db.exec(`INSERT INTO portfolio_media_catalog(manifest) VALUES ('{"format":1,"groups":[]}')`);
 }

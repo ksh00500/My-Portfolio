@@ -2,6 +2,21 @@ import type { Copy } from "./types";
 
 /** Editable defaults. Reading these values never writes to the connected database. */
 export const defaultSiteContent: Copy = {
+  "archive.projects.title": { ko: "프로젝트", en: "Projects" },
+  "archive.projects.description": { ko: "개인 서비스, 팀 프로젝트, 실무에서의 작업을 모았습니다. 관심 있는 프로젝트의 역할과 구현 내용을 확인해 보세요.", en: "Personal products, team projects, and work experience. Explore the roles and implementation behind each project." },
+  "archive.experience.title": { ko: "경력과 활동", en: "Experience" },
+  "archive.experience.description": { ko: "실무, 교육, 팀 활동에서 쌓은 경험을 정리했습니다.", en: "Work, education, and activities I have taken part in." },
+  "archive.recognition.description": { ko: "대회 수상, 장학 이력과 취득한 자격을 모았습니다.", en: "Competition awards, scholarships, and acquired credentials." },
+  "devlog.title": { ko: "개발 일지", en: "Dev log" },
+  "devlog.description": { ko: "프로젝트를 만들며 마주한 문제와 해결 과정을 기록합니다.", en: "Notes on the problems I encounter while building projects and how I solve them." },
+  "devlog.empty": { ko: "아직 공개된 개발 일지가 없습니다.", en: "No entries published yet." },
+  "featured.senro.intro": { ko: "같은 색 타일을 세 개 이상 연결해 먼저 7점을 얻으면 이깁니다. AI와 연습하거나 친구를 초대해 대결할 수 있어요.", en: "Connect at least three tiles of one color and be first to seven points. Practice against the AI or invite a friend." },
+  "media.home": { ko: "산 위 바위에 앉아 있는 김시호", en: "Siho Kim sitting on a rock above the city" },
+  "media.senro.lobby": { ko: "모바일 로비 · 대국 선택", en: "Mobile lobby · Match selection" },
+  "media.senro.board": { ko: "게임 보드 일러스트", en: "Game board illustration" },
+  "media.postit-meeting": { ko: "투표 선택과 취소 · 체험 예시 9초", en: "Casting and undoing a vote · 9s demo" },
+  "meta.title": { ko: "김시호 | 풀스택 개발자", en: "Siho Kim | Full-stack developer" },
+  "meta.description": { ko: "웹 서비스부터 실시간 게임까지. 풀스택 개발자 김시호의 프로젝트, 개발 경험, 경력과 교육을 소개합니다.", en: "Projects, experience, and education. A full-stack developer building web services and real-time games." },
   "hero.title": {
     ko: "셈을 못하는 상인",
     en: "A Merchant Who Can’t Count",

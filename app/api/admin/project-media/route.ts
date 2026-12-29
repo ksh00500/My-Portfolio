@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   const project = new URL(req.url).searchParams.get("project") ?? "";
   if (!uuid.test(project)) return error("프로젝트를 선택해 주세요.");
   const items = await rows(
-    `SELECT a.id, a.caption, a.file_name, a.media_type, a.is_public, l.display_order,
+    `SELECT a.id, a.caption, a.caption_en, a.file_name, a.media_type, a.is_public, l.display_order,
        (a.source = ANY($2::text[]) AND NOT EXISTS (
          SELECT 1 FROM asset_links other WHERE other.asset_id = a.id AND other.id <> l.id
        )) AS editable
@@ -40,13 +40,14 @@ export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);
   if (!form) return error("첨부 자료를 확인해 주세요.");
   const project = String(form.get("project") ?? "");
+  const english = String(form.get("caption_en") ?? "").trim();
   const caption = String(form.get("caption") ?? "").trim();
   const order = Number(form.get("order") ?? 0);
   const file = form.get("file");
   const input = String(form.get("url") ?? "").trim();
   const upload = file instanceof File && file.size > 0 ? file : null;
-  if (!uuid.test(project) || !caption || caption.length > 240 || !Number.isInteger(order) || order < 0 || order > 9999)
-    return error("프로젝트와 설명, 표시 순서를 확인해 주세요.");
+  if (!uuid.test(project) || !caption || !english || english.length > 240 || caption.length > 240 || !Number.isInteger(order) || order < 0 || order > 9999)
+    return error("프로젝트와 한국어·영어 설명, 표시 순서를 확인해 주세요.");
   if (Boolean(upload) === Boolean(input)) return error("파일과 링크 중 하나를 선택해 주세요.");
   if (upload && upload.size > mediaLimit) return error("파일은 48MB까지 올릴 수 있습니다.", 413);
   const external = mediaUrl(input);
@@ -72,11 +73,11 @@ export async function POST(req: Request) {
     const url = saved?.url ?? external;
     const image = mediaKind(url) === "image";
     const asset = await client.query<{id: string}>(
-      `INSERT INTO media_assets (file_name,media_type,mime_type,storage_key,external_url,caption,source,is_public)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+      `INSERT INTO media_assets (file_name,media_type,mime_type,storage_key,external_url,caption,source,is_public,caption_en)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
       [upload?.name.slice(0,240) || caption, image ? "image" : "video", saved?.mime ?? null,
         saved?.key ?? null, url, caption, saved ? "portfolio-upload" : "portfolio-link",
-        row.rows[0].is_public === true && form.get("public") === "yes"]);
+        row.rows[0].is_public === true && form.get("public") === "yes", english]);
     const id = asset.rows[0].id;
     await client.query(
       `INSERT INTO asset_links (asset_id,project_id,asset_role,display_order)

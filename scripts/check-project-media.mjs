@@ -27,14 +27,45 @@ export async function checkProjectMedia(port, password) {
   });
   const headers = { origin, cookie: session.headers.get("set-cookie").split(";")[0] };
   const { resources } = await (await request("/api/admin/resources", 200, { headers })).json();
-  for (const name of ["projects", "media_assets", "asset_links"]) {
+  for (const name of ["projects", "media_assets", "asset_links", "dev_logs"]) {
     assert.ok(resources.some(item => item.name === name && item.available), name + " is not available to the editor");
   }
+  const logs = "/api/admin/dev_logs";
+  await request(logs, 401);
+  await request(logs, 401, { method: "POST" });
+  const writeLog = (record, status, id) => request(logs + (id ? "/" + id : ""), status, {
+    method: id ? "PUT" : "POST", headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify(record),
+  });
+  const draft = {slug: "test-diary", title: "테스트 개발 기록", body: "## 실험\n\n- 첫 단계", project_id: project};
+  const { item } = await (await writeLog(draft, 201)).json();
+  assert.equal(item.is_public, false);
+  const pageText = async route => (await request(route, 200)).text();
+  assert.ok(!(await pageText("/ko/devlog")).includes(draft.title));
+  await request("/en/devlog/test-diary", 404);
+  await writeLog({is_public:true},400,item.id);
+  const translation = {title_en: "My development diary", body_en: "## Experiment\n\n- First step\n\n<script>unsafe()</script>"};
+  await writeLog({...translation, is_public:true}, 200,item.id);
+  const english = await pageText("/en/devlog/test-diary");
+  assert.match(english, /<html[^>]*lang="en"/);
+  assert.match(await pageText("/ko/devlog"), /<html[^>]*lang="ko"/);
+  assert.ok(english.includes(translation.title_en) && !english.includes(draft.title));
+  assert.ok(english.includes("<li>First step</li>") && !english.includes("<script>unsafe()</script>"));
+  assert.ok((await pageText("/ko/devlog/test-diary")).includes(draft.title));
+  assert.ok((await pageText("/en/devlog?project=" + slug + "&q=experiment")).includes(translation.title_en));
+  assert.ok(!(await pageText("/en/devlog?project=unrelated")).includes(translation.title_en));
+  assert.ok(!(await pageText("/en/devlog?q=no-match")).includes(translation.title_en));
+  assert.ok((await pageText("/ko/projects/" + slug)).includes(draft.title));
+  await writeLog({is_public:false},200,item.id);
+  await request("/ko/devlog/test-diary", 404);
+  assert.ok(!(await pageText("/en/projects/" + slug)).includes(translation.title_en));
+  console.log("PASS bilingual journal, authentication, draft privacy, publication guard, safe rendering, search, project links and unpublishing.");
   await request(endpoint, 403, { method: "POST", headers: { ...headers, origin: "https://example.invalid" } });
   const add = (value, caption, expected, visible = false) => {
     const body = new FormData();
     body.set("project", project);
     body.set("caption", caption);
+    body.set("caption_en", "English " + caption);
     body.set("order", "3");
     if (visible) body.set("public", "yes");
     body.set(typeof value === "string" ? "url" : "file", value);
@@ -57,6 +88,7 @@ export async function checkProjectMedia(port, password) {
     await change(id, true);
     const asset = (await publicItems()).find(a => a.id === id);
     assert.equal(asset.caption, caption);
+    assert.equal(asset.caption_en, "English " + caption);
     const path = asset.external_url;
     assert.ok(path.startsWith("/api/project-media/"));
     const page = await (await request("/ko/projects/" + slug, 200)).text();

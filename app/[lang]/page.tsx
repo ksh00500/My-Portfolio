@@ -3,7 +3,6 @@ import { getPortfolioData } from "@/lib/repository";
 import { Hero } from "@/components/Hero";
 import { FeaturedSequence } from "@/components/FeaturedSequence";
 import { ArchiveFilters } from "@/components/ArchiveFilters";
-import { defaultSiteContent } from "@/lib/site-content";
 import { ProjectCard, projectRole } from "@/components/ProjectCard";
 import { RecognitionShowcase } from "@/components/RecognitionShowcase";
 import { CopyEmail, PrintResume } from "@/components/Contact";
@@ -33,10 +32,8 @@ export default async function Home({
   const { view } = await searchParams;
   const lang: Locale = raw === "en" ? "en" : "ko";
   const ko = lang === "ko";
-  const d = await getPortfolioData();
+  const d = await getPortfolioData(lang);
   const c = (key: string) => translate(d.content, key, lang);
-  const heading = (key: string, replacement: string) =>
-    c(key) === defaultSiteContent[key]?.[lang] ? replacement : c(key);
   const name =
     textValue(d.profile?.[ko ? "name_ko" : "name_en"]) ||
     (ko ? "김시호" : "KIM SIHO");
@@ -64,6 +61,7 @@ export default async function Home({
     <>
       <Hero
         photo={d.homePhoto}
+        photoAlt={c("media.home")}
         lang={lang}
         title={c("hero.title")}
         subtitle={c("hero.subtitle")}
@@ -86,6 +84,7 @@ export default async function Home({
               lang={lang}
               story={{
                 name: projectName(featured, lang),
+                intro: c("featured.senro.intro"),
                 slug: featured.slug,
                 coverUrl: featured.coverUrl,
                 showLobby: !featured.gallery || featured.gallery[lang].some(s => s.artwork === "lobby"),
@@ -131,9 +130,9 @@ export default async function Home({
         <div className="wrap">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">03 / PROJECTS</span>
+              <span className="eyebrow">03 / {ko ? "프로젝트" : "Projects"}</span>
               <h2 id="projects-title">
-                {heading("projects.title", ko ? "프로젝트" : "Projects")}
+                {c("projects.title")}
                 <sup>{d.projects.length}</sup>
               </h2>
             </div>
@@ -183,8 +182,8 @@ export default async function Home({
         <div className="wrap">
           <TechAtlas
             initialView={typeof view === "string" ? view : undefined}
-            title={heading("tech.title", ko ? "기술과 프로젝트" : "Skills in practice")}
-            introduction={heading("tech.description", "")}
+            title={c("tech.title")}
+            introduction={c("tech.description")}
             name={name}
             techs={d.technologies}
             relations={d.projectTechnologies}
@@ -205,7 +204,7 @@ export default async function Home({
       >
         <div className="wrap about-grid">
           <div className="about-intro">
-            <span className="eyebrow">05 / ABOUT</span>
+            <span className="eyebrow">05 / {ko ? "소개" : "About"}</span>
             <h2 id="about-title">{c("about.title")}</h2>
             <p>{c("about.description")}</p>
             <div className="about-links">
@@ -290,7 +289,7 @@ export default async function Home({
           <div className="wrap">
             <div className="section-heading">
               <div>
-                <span className="eyebrow">06 / RECOGNITION</span>
+                <span className="eyebrow">06 / {ko ? "수상 및 자격" : "Recognition"}</span>
                 <h2 id="awards-title">{c("recognition.title")}</h2>
               </div>
               <Link href={`/${lang}/recognition`} className="text-link">
@@ -328,7 +327,7 @@ export default async function Home({
         data-scene-label={ko ? "연락" : "Contact"}
       >
         <div className="wrap">
-          <span className="eyebrow">CONTACT</span>
+          <span className="eyebrow">{ko ? "연락하기" : "Contact"}</span>
           <div className="contact-heading">
             <h2>{c("ending.title")}</h2>
             <span className="contact-arrow" aria-hidden="true">
@@ -345,7 +344,7 @@ export default async function Home({
             <span>
               © {new Date().getFullYear()} {name}
             </span>
-            <span>Full-stack developer</span>
+            <span>{ko ? "풀스택 개발자" : "Full-stack developer"}</span>
             {github && (
               <a href={github} target="_blank" rel="noopener noreferrer">
                 GitHub ↗

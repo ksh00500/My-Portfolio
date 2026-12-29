@@ -1,4 +1,5 @@
-import type { Locale, PortfolioData, Project } from "./types";
+import type { Locale, PortfolioData, Project, Copy } from "./types";
+import { defaultSiteContent } from "./site-content";
 
 export type ProjectSlide = {
   id?: string;
@@ -52,21 +53,22 @@ export function mediaKind(url: string, type = "", mime = ""): ProjectSlide["kind
 }
 
 // Bundled examples are portfolio assets, never inferred from certificates or event records.
-function samples(slug: string, ko: boolean): ProjectSlide[] {
+function samples(slug: string, lang: Locale, copy: Copy = defaultSiteContent): ProjectSlide[] {
+  const caption = (key: string) => copy[key]?.[lang] ?? defaultSiteContent[key][lang]!;
   if (slug === "senro") return [
     { kind: "image", url: "/images/senro-lobby.jpg", artwork: "lobby",
-      caption: ko ? "모바일 로비 · 대국 선택" : "Mobile lobby · Match selection" },
+      caption: caption("media.senro.lobby") },
     { kind: "image", url: "/images/senro-board.svg", artwork: "board",
-      caption: ko ? "게임 보드 일러스트" : "Game board illustration" },
+      caption: caption("media.senro.board") },
   ];
   if (slug === "postit-meeting") return [
     { kind: "video", url: "/media/postit-vote.mp4", poster: "/media/postit-vote.jpg",
-      caption: ko ? "투표 선택과 취소 · 체험 예시 9초" : "Casting and undoing a vote · 9s demo" },
+      caption: caption("media.postit-meeting") },
   ];
   return [];
 }
 
-export function projectMedia(data: Pick<PortfolioData,"mediaAssets" | "assetLinks">, project: Pick<Project,"id"|"slug"|"gallery">, lang: Locale) {
+export function projectMedia(data: Pick<PortfolioData,"mediaAssets" | "assetLinks"> & {content?: Copy}, project: Pick<Project,"id"|"slug"|"gallery">, lang: Locale) {
   const slides: ProjectSlide[] = [];
   const files: { id: string; caption: string; url: string }[] = [];
   const assets = new Map(data.mediaAssets.map(a => [String(a.id), a]));
@@ -87,7 +89,7 @@ export function projectMedia(data: Pick<PortfolioData,"mediaAssets" | "assetLink
     if (kind) slides.push({ id: "db:" + id, kind, url, caption });
     else files.push({ id, url, caption });
   }
-  for (const slide of samples(project.slug, lang === "ko")) {
+  for (const slide of samples(project.slug, lang, data.content)) {
     if (!slides.some(item => item.url === slide.url)) slides.push({ ...slide, id: "builtin:" + (slide.artwork || project.slug) });
   }
   return { slides: project.gallery?.[lang] ?? slides, files };

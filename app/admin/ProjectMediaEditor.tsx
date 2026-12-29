@@ -5,7 +5,7 @@ import { mediaKind, mediaLimit, mediaUrl } from "@/lib/project-media";
 import "./project-media-editor.css";
 
 type Asset = {
-  id: string; caption: string; file_name: string; media_type: string;
+  id: string; caption: string; caption_en: string; file_name: string; media_type: string;
   display_order: number; is_public: boolean; editable: boolean;
 };
 const endpoint = "/api/admin/project-media";
@@ -111,7 +111,8 @@ function Attachments({ project, published }: { project: string; published: boole
         {preview && (kind === "image" ? <img src={preview} alt="첨부 사진 미리보기" /> :
           <video src={preview} controls playsInline aria-label="첨부 영상 미리보기" />)}
         <div className="media-form-row">
-          <label>자료 설명<input name="caption" maxLength={240} placeholder="화면에서 볼 수 있는 내용을 적어 주세요" required /></label>
+          <label>자료 설명 (영어)<input name="caption_en" lang="en" maxLength={240} placeholder="Describe the photo or video" required /></label>
+          <label>자료 설명 (한국어)<input name="caption" maxLength={240} placeholder="화면에서 볼 수 있는 내용을 적어 주세요" required /></label>
           <label>표시 순서<input type="number" name="order" min="0" max="9999" defaultValue="0" required /></label>
         </div>
         <label className="media-publish"><input type="checkbox" name="public" value="yes" disabled={!published} />
@@ -122,7 +123,7 @@ function Attachments({ project, published }: { project: string; published: boole
     <p role="status">{message}</p>
     {items.map(item => <div className="media-row" key={item.id}>
       <span><small>{item.media_type === "video" ? "영상" : "사진"} · 순서 {item.display_order} · {item.is_public ? "공개" : "비공개"}</small>
-        {item.caption || item.file_name}</span>
+        {item.caption || item.file_name}{item.caption_en && <small lang="en"> · {item.caption_en}</small>}</span>
       {item.editable && <button type="button" disabled={busy || (!published && !item.is_public)}
         onClick={() => submit({ method: "PATCH", headers: { "content-type": "application/json" },
           body: JSON.stringify({ project, id: item.id, visible: !item.is_public }) },

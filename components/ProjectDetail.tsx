@@ -1,3 +1,4 @@
+import { listDevLogs } from "@/lib/dev-logs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CopyProjectLink } from "./Contact";
@@ -18,9 +19,10 @@ export async function ProjectDetail({ lang, slug, modal = false }: {
   lang: Locale; slug: string; modal?: boolean;
 }) {
   const ko = lang === "ko";
-  const { project: p, data } = await getProjectBySlug(slug);
+  const { project: p, data } = await getProjectBySlug(slug, lang);
   if (!p) notFound();
   const example = projectExamples.has(p.slug);
+  const logs = await listDevLogs(lang, {project: p.slug, limit: 3});
   const { slides, files } = projectMedia(data, p, lang);
   const visual = example || slides.length > 0;
   const techs = projectTechnologies(data, p.id);
@@ -102,6 +104,13 @@ export async function ProjectDetail({ lang, slug, modal = false }: {
             {metrics.some(m => m.is_verified !== true) && <small>
               {ko ? "* 프로젝트 기록 기준 수치입니다." : "* Values reported in the project records."}
             </small>}
+          </section>}
+          {logs.entries.length > 0 && <section>
+            <Subheading>{ko ? "개발 일지" : "Dev log"}</Subheading>
+            {logs.entries.map(entry => <p key={entry.slug}>
+              <a href={"/" + lang + "/devlog/" + entry.slug}>{entry.title} ↗</a>
+            </p>)}
+            {logs.more && <p><a href={"/" + lang + "/devlog?project=" + encodeURIComponent(p.slug)}>{ko ? "일지 모두 보기" : "All entries"} →</a></p>}
           </section>}
           {files.length > 0 && <section>
             <Subheading>{ko ? "관련 자료" : "Resources"}</Subheading>

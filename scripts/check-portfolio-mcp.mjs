@@ -50,7 +50,8 @@ export async function checkPortfolioMcp(port, token, volume, adminPassword) {
     return error ? reply.content[0].text : JSON.parse(reply.content[0].text);
   };
   const list = target => call("portfolio_media_list", { target });
-  const write = (name, { target, revision }, args, error) => call("portfolio_media_" + name, { target, revision, ...args }, error);
+  const write = (name, { target, revision }, args, error) => call("portfolio_media_" + name,
+    { target, revision, ...(args.caption && { caption_en: "Demo" }), ...args }, error);
   const upload = (view, args, error) => write("upload", view, { filename: "test.jpg", caption: "포트폴리오 사진", ...args }, error);
   const update = (view, args, error) => write("update", view, { id: view.id, ...args }, error);
   const changed = view => view.entries.find(item => item.id === view.id);
@@ -73,7 +74,7 @@ export async function checkPortfolioMcp(port, token, volume, adminPassword) {
     const read = await runCli(env, ["--call", "portfolio_media_list"], { target: "home" });
     assert.ok(JSON.parse(read).revision && !read.includes(token));
     assert.ok(projects.some(p => p.slug === "senro"));
-    assert.deepEqual(Object.keys(projects[0]).sort(), ["name", "slug"]);
+    assert.deepEqual(Object.keys(projects[0]).sort(), ["name", "name_en", "slug"]);
     await call("portfolio_media_list", { target: "not-in-fixture" }, true);
     console.log("PASS MCP authentication, public projects, HTTP, stdio, CLI check and read.");
 
@@ -82,6 +83,7 @@ export async function checkPortfolioMcp(port, token, volume, adminPassword) {
     const initialFiles = await countFiles();
     for (const filename of ["invalid.jpg", "../test.jpg", "test.mp4"]) await upload(home, { filename }, true);
     assert.equal(await countFiles(), initialFiles);
+    await upload(home, { caption_en: undefined }, true);
     const draft = await upload(home, { caption_en: "Mountain portrait" });
     const photo = changed(draft);
     assert.equal(photo.publish, false);
@@ -157,6 +159,7 @@ export async function checkPortfolioMcp(port, token, volume, adminPassword) {
     form.set("project", p.id);
     form.set("file", new Blob([await readFile(join(inbox, "test.jpg"))]), "db.jpg");
     form.set("caption", "Existing admin photo");
+    form.set("caption_en", "Existing photo in English");
     form.set("public", "yes");
     const created = await fetch(endpoint, { method: "POST", headers: admin, body: form });
     assert.equal(created.status, 201);
