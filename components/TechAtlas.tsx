@@ -260,7 +260,8 @@ export function TechAtlas({
     selectSkill(tech, project ?? current?.project.id);
     setView(counts[tech.id] ? "mind" : "list");
     requestAnimationFrame(() => {
-      const map = choices.current?.querySelector<HTMLElement>(".mind-map, .tech-family button[aria-pressed=true]");
+      // Include the shared pickers when returning from a comparison further down the page.
+      const map = choices.current?.querySelector<HTMLElement>(".stack-graph[data-mind], .tech-family button[aria-pressed=true]");
       map?.focus({ preventScroll: true });
       map?.scrollIntoView({ block: "start", behavior: "instant" });
     });

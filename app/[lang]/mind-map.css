@@ -1,5 +1,6 @@
 /* Both diagram modes share the same controls, selection, artwork and palette. */
 @media screen {
+  .stack-graph[data-mind] { scroll-margin-top: 158px; }
   .mind-map { --paper: #fafcfb; scroll-margin-top: 94px; }
   .mind-map:focus { outline: none; }
   .map-field {
