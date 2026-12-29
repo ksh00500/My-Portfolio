@@ -9,10 +9,12 @@ import { projectSummary, type Locale, type Technology } from "@/lib/types";
 import type { Directory, DirectoryEntry } from "@/lib/portfolio-directory";
 import { projectRole } from "./ProjectCard";
 import { ProjectCover } from "./SkillProject";
-import { SkillIcon } from "./SkillBead";
+import { Mark } from "./StackMark";
 import { compact, Demo, Picker, Steps, type OrbitChoice } from "./SkillJourneys";
 import { ArrowRight } from "./ArrowRight";
 import { ConnectionPaths, projectInk, skillInk } from "./ConnectionPaths";
+import { ProjectMindMap } from "./ProjectMindMap";
+import type { TechnologyContext } from "@/lib/types";
 import { ProjectGallery } from "./ProjectGallery";
 import { ProjectFinder, type Scope } from "./ProjectFinder";
 import { useConnectionMotion } from "./useConnectionMotion";
@@ -32,22 +34,8 @@ function ProjectLabel({ name }: { name: string }) {
   </>;
 }
 
-function Mark({ tech }: { tech: Technology }) {
-  return <span className="stack-mark" data-tech={tech.name.split(/[ .·(]/)[0]} aria-hidden="true">
-    {tech.name.startsWith("AWS") ? <svg viewBox="0 0 48 48" fill="currentColor">
-      <text x="24" y="29" fontSize="23" fontWeight="660" textAnchor="middle" letterSpacing="-1">aws</text>
-      <path d="M5 32q17 12 36 2M36 32l6 1-2 5" stroke="#f09017" strokeWidth="2.6" strokeLinecap="round" fill="none"/>
-    </svg> : tech.name.startsWith("Android") ? <svg viewBox="0 0 48 48" fill="currentColor">
-      <path d="M3 35a21 21 0 0 1 42 0Z" /><path d="M15 18 9 8m24 10 6-10" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.5"/>
-      <g fill="white"><circle cx="14" cy="27" r="2"/><circle cx="34" cy="27" r="2"/></g>
-    </svg> : tech.name.startsWith("Docker") ? <svg viewBox="0 0 48 48" fill="currentColor">
-      <path d="M2 24h31q4 0 6-2-3-3-2-8 5 2 6 6l5 1q-2 6-8 6Q34 41 17 40 4 40 2 24Z"/>
-      {[0,1,2,3,4,6,7,8,12].map(i => <rect key={i} x={5+6*(i%5)} y={17-6*Math.floor(i/5)} width="5" height="5" rx=".5"/>)}
-    </svg> : <SkillIcon tech={tech} />}
-  </span>;
-}
-
 type Props = {
+  mind: boolean; contexts: TechnologyContext[];
   atlas: Atlas; data: Pair; choice: OrbitChoice; choose: (choice: OrbitChoice) => void;
   lang: Locale; directory: Directory; records: DirectoryEntry[]; showRecord: (entry: DirectoryEntry) => void;
 };
@@ -97,7 +85,7 @@ function focusHeading(heading: HTMLButtonElement) {
   return stop;
 }
 
-export function StackConnections({ atlas, data, choose, choice, lang, directory, records, showRecord }: Props) {
+export function StackConnections({ atlas, data, choose, choice, lang, directory, records, showRecord, mind, contexts }: Props) {
   const ko = lang === "ko";
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -156,7 +144,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
       if (reveal && folder !== reveal) toggleFolder(reveal, reveal);
       return;
     }
-    if (bySkill && sameSkill && pair.project === project.id && !all && group.gallery && !expanded) {
+    if (bySkill && sameSkill && pair.project === project.id && !all && (mind || group.gallery) && !expanded) {
       setScope(false);
       return;
     }
@@ -221,6 +209,13 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
     // shortcut may disappear when its set changes or the viewport narrows.
     if (task !== "selection" || !el.contains(document.activeElement)) {
       el.querySelector<HTMLButtonElement>(".graph-node[aria-pressed=true]")?.focus({ preventScroll: true });
+    }
+    if (mind) {
+      const top = el.getBoundingClientRect().top;
+      if (top < 0 && !document.activeElement?.closest(".graph-head")) {
+        el.scrollIntoView({block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+      }
+      return;
     }
     const scene = el.querySelector<HTMLElement>(".graph-canvas");
     if (!scene) return;
@@ -318,7 +313,7 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
 
   const recordOnly = ko ? "이력 보기" : "View record";
   return (
-    <div className="stack-graph" ref={root} data-gallery={group.gallery || undefined} data-expanded={expanded || undefined}
+    <div className="stack-graph" ref={root} data-mind={mind || undefined} data-gallery={!mind && group.gallery || undefined} data-expanded={!mind && expanded || undefined}
       style={{ "--source": skillInk(skill.name), "--primary-art": projectInk(project.slug) } as CSSProperties} onKeyDown={keyboard} tabIndex={-1}
       role="group" aria-label={ko ? "프로젝트와 기술 연결도" : "Project and stack connections"}>
       <div className="graph-head">
@@ -363,7 +358,10 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
           <span>{ko ? "이전 선택" : "Back"}</span>
         </button>}
       </div>
-      <div className="graph-canvas" style={{ "--n": group.items.length } as CSSProperties}>
+      {mind ? <ProjectMindMap atlas={atlas} data={data} lang={lang} all={all} matches={group.ids}
+        contexts={contexts} onProject={changeProject}
+        onSkill={(project, skill) => next({project, skill}, true)} />
+      : <div className="graph-canvas" style={{ "--n": group.items.length } as CSSProperties}>
         <div className="graph-wheel" data-size={wheel.slots.length} data-sparse={wheel.slots.length < 3 || undefined}
           role="group" aria-label={ko ? `${name}의 기술 스택` : `Stack for ${name}`}>
           <div className="graph-ring" aria-hidden="true" />
@@ -416,8 +414,8 @@ export function StackConnections({ atlas, data, choose, choice, lang, directory,
             </div>;
           })}
         </div>}
-      </div>
-      {!expanded && wheel.pages > 1 && <div className="graph-pager">
+      </div>}
+      {!mind && !expanded && wheel.pages > 1 && <div className="graph-pager">
         <div>
           <span>{ko ? "스택" : "Stack"}</span>
           <Steps labels={ko ? ["이전 스택 묶음", "다음 스택 묶음"] : ["Previous skills", "Next skills"]}
